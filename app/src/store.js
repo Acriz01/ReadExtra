@@ -1,0 +1,248 @@
+// The library and everything the app remembers. Kept in three small files:
+// settings, the list of books, and per-book reading state.
+import { platform } from './platform/index.js'
+import { mergeScan } from './library/merge.js'
+import { isInside } from './library/files.js'
+
+const phone = platform.kind === 'android'
+
+export const DEFAULTS = {
+    language: 'auto', appearance: 'auto', view: phone ? 'list' : 'grid', sort: 'added',
+    reader: {
+        fontSize: phone ? 19 : 20, lineHeight: 1.8, margin: 'normal', font: 'book', theme: 'white',
+        pages: 'auto', pdfPages: 'auto', convert: 'none',
+    },
+    orientation: 'auto', speech: { rate: 1, voice: '' }, plugins: {},
+    translate: { to: 'auto', service: 'local' }, cloud: { mode: 'off' },
+}
+
+class Store extends EventTarget {
+    settings = structuredClone(DEFAULTS)
+    folders = []
+    shelves = []
+    goneShelves = {}
+    books = []
+    states = {}
+    #byId = new Map()
+    #dirty = new Set()
+    #timer
+    #scanning = null
+    #again = false
+
+    async init() {
+        const [settings, library, states] = await Promise.all(['settings.json', 'library.json', 'states.json'].map(platform.load))
+        if (settings) this.settings = {
+            ...this.settings, ...settings,
+            reader: { ...DEFAULTS.reader, ...settings.reader }, speech: { ...DEFAULTS.speech, ...settings.speech },
+            translate: { ...DEFAULTS.translate, ...settings.translate }, cloud: { ...DEFAULTS.cloud, ...settings.cloud },
+        }
+        if (library) Object.assign(this, { folders: library.folders ?? [], shelves: library.shelves ?? [], books: library.books ?? [], goneShelves: library.goneShelves ?? {} })
+        this.states = states ?? {}
+        this.#index()
+        addEventListener('beforeunload', () => this.flush())
+        document.addEventListener('visibilitychange', () => { if (document.hidden) this.flush() })
+    }
+    #index() { this.#byId = new Map(this.books.map(book => [book.id, book])) }
+    #emit(name, detail) { this.dispatchEvent(new CustomEvent(name, { detail })) }
+
+    // ---- saving
+    #save(what, soon = 500) {
+        this.#dirty.add(what)
+        clearTimeout(this.#timer)
+        this.#timer = setTimeout(() => this.flush(), soon)
+    }
+    flush() {
+        clearTimeout(this.#timer)
+        const { folders, shelves, books, goneShelves } = this
+        for (const what of this.#dirty) platform.save(`${what}.json`, {
+            settings: this.settings, library: { version: 1, folders, shelves, books, goneShelves }, states: this.states,
+        }[what])
+        this.#dirty.clear()
+    }
+    set(patch) {
+        Object.assign(this.settings, patch)
+        this.#save('settings')
+        this.#emit('settings', patch)
+    }
+    setReader(patch) {
+        Object.assign(this.settings.reader, patch)
+        this.#save('settings')
+    }
+
+    // ---- folders
+    get visible() { return this.books.filter(book => !book.away) }
+    get(id) { return this.#byId.get(id) }
+    byPath(path) { return this.books.find(book => book.p === path) }
+    async addFolders(paths) {
+        const fresh = paths.filter(path => path && !this.folders.includes(path))
+        if (!fresh.length) return null
+        this.folders.push(...fresh)
+        this.#save('library')
+        platform.watch(this.folders)
+        return this.refresh()
+    }
+    /** Takes a folder off the list; the files stay untouched. Returns an undo function. */
+    removeFolder(path) {
+        const before = { folders: [...this.folders], books: this.books, states: { ...this.states } }
+        this.folders = this.folders.filter(folder => folder !== path)
+        const gone = this.books.filter(book => !this.folders.some(folder => isInside(book.p, folder)))
+        this.#drop(gone, false)
+        platform.watch(this.folders)
+        return () => {
+            Object.assign(this, before)
+            this.#index()
+            this.#save('library')
+            this.#save('states')
+            platform.watch(this.folders)
+            this.#emit('books')
+        }
+    }
+    /** Forgets what was kept about a book besides the list itself. */
+    #forget(id) {
+        if (this.states[id]?.tr) platform.remove(`tr-${id}.json`)
+        delete this.states[id]
+    }
+    #drop(books, covers = true) {
+        if (!books.length) return
+        const ids = new Set(books.map(book => book.id))
+        this.books = this.books.filter(book => !ids.has(book.id))
+        for (const id of ids) covers ? this.#forget(id) : delete this.states[id]
+        this.#index()
+        if (covers) platform.deleteCovers([...ids])
+        this.#save('library')
+        this.#save('states')
+        this.#emit('books')
+    }
+
+    /** Brings the library in line with the folders. Never asks anything. */
+    async refresh() {
+        if (this.#scanning) { this.#again = true; return this.#scanning }
+        const work = async () => {
+            let total = { added: 0, removed: 0 }
+            do {
+                this.#again = false
+                const scan = await platform.scan(this.folders)
+                // permission taken away looks like empty folders on Android
+                if (!platform.hasAccess()) for (const root of scan.roots) root.ok = false
+                const { books, added, removed, changed } = mergeScan(this.books, scan)
+                this.unreachable = scan.roots.filter(root => !root.ok).map(root => root.path)
+                if (changed) {
+                    this.books = books
+                    for (const { id } of removed) this.#forget(id)
+                    if (removed.length) { platform.deleteCovers(removed.map(b => b.id)); this.#save('states') }
+                    this.#index()
+                    this.#save('library')
+                }
+                this.#emit('books')
+                total = { added: total.added + added.length, removed: total.removed + removed.length }
+            } while (this.#again)
+            return total
+        }
+        this.#scanning = work().finally(() => { this.#scanning = null; this.#emit('scan', false) })
+        this.#emit('scan', true)
+        return this.#scanning
+    }
+    get scanning() { return !!this.#scanning }
+
+    // ---- books
+    update(id, patch) {
+        const old = this.#byId.get(id)
+        if (!old) return
+        const book = { ...old, ...patch }
+        this.books[this.books.indexOf(old)] = book
+        this.#byId.set(id, book)
+        this.#save('library', 2000)
+        this.#emit('book', book)
+    }
+    // `u` notes when something was changed by hand, so that two devices can agree
+    #touch(id, what) { return { u: { ...this.get(id)?.u, [what]: Date.now() } } }
+    setFavourite(ids, on) { for (const id of ids) this.update(id, { fav: on || undefined, ...this.#touch(id, 'fav') }); this.#emit('books') }
+    /** Title, author and cover as the reader wants them. The file is never touched. */
+    edit(id, { title, author, cover }) {
+        const book = this.get(id)
+        this.update(id, {
+            ...(title !== undefined && (title !== book.t || author !== book.a) && { t: title, a: author, own: true, ...this.#touch(id, 'ed') }),
+        })
+        if (cover) this.update(id, { c: cover, ownCover: true, ...this.#touch(id, 'cv') })
+        this.#emit('books')
+    }
+    /** Back to what the file says about itself; the indexer reads it again. */
+    unedit(id) {
+        const now = Date.now()
+        this.update(id, { own: undefined, ownCover: undefined, iv: 0, u: { ...this.get(id)?.u, ed: now, cv: now } })
+        this.#emit('books')
+    }
+
+    // ---- shelves people make themselves
+    addShelf(name) {
+        const shelf = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name.trim(), u: Date.now() }
+        this.shelves.push(shelf)
+        this.#save('library')
+        this.#emit('books')
+        return shelf
+    }
+    renameShelf(id, name) {
+        const shelf = this.shelves.find(s => s.id === id)
+        if (shelf && name.trim() && name.trim() !== shelf.name) {
+            this.goneShelves = { ...this.goneShelves, [shelf.name]: Date.now() }
+            Object.assign(shelf, { name: name.trim(), u: Date.now() })
+            for (const book of this.books) if (book.sh?.includes(id)) this.update(book.id, this.#touch(book.id, 'sh'))
+        }
+        this.#save('library')
+        this.#emit('books')
+    }
+    removeShelf(id) {
+        const shelves = [...this.shelves]
+        const gone = this.shelves.find(shelf => shelf.id === id)
+        if (gone) this.goneShelves = { ...this.goneShelves, [gone.name]: Date.now() }
+        const members = this.books.filter(book => book.sh?.includes(id)).map(book => book.id)
+        this.shelves = this.shelves.filter(shelf => shelf.id !== id)
+        this.setShelf(members, id, false)
+        this.#save('library')
+        return () => { gone.u = Date.now(); this.shelves = shelves; this.setShelf(members, id, true) }
+    }
+    setShelf(bookIds, shelfId, on) {
+        for (const id of bookIds) {
+            const shelves = new Set(this.get(id)?.sh)
+            on ? shelves.add(shelfId) : shelves.delete(shelfId)
+            this.update(id, { sh: shelves.size ? [...shelves] : undefined, ...this.#touch(id, 'sh') })
+        }
+        this.#emit('books')
+    }
+
+    // ---- reading state
+    state(id) { return this.states[id] ?? {} }
+    setState(id, patch) {
+        this.states[id] = { ...this.states[id], ...patch }
+        this.#save('states', 800)
+    }
+    /** Takes a bookmark or highlight away and notes it, or another device would bring it back. */
+    dropNote(id, kind, at) {
+        const state = this.state(id)
+        this.setState(id, { [kind]: (state[kind] ?? []).filter(item => item.at !== at), gone: { ...state.gone, [`${kind}:${at}`]: Date.now() } })
+    }
+    /** Several books and their notes at once, as they come from another device. */
+    accept({ books = [], states = {}, shelves }) {
+        if (shelves) Object.assign(this, shelves)
+        for (const { id, ...patch } of books) this.update(id, patch)
+        for (const [id, state] of Object.entries(states)) this.states[id] = state
+        this.#save('library')
+        this.#save('states')
+        this.#emit('books')
+    }
+    replaceAll(before) {
+        Object.assign(this, before)
+        this.#index()
+        this.#save('library')
+        this.#save('states')
+        this.#emit('books')
+    }
+    clearProgress(id) {
+        const { at, f, last, ...rest } = this.state(id)
+        this.states[id] = { ...rest, cleared: Date.now() }
+        this.#save('states')
+        this.#emit('books')
+    }
+}
+
+export const store = new Store()

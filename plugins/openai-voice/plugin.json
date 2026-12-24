@@ -1,0 +1,16 @@
+{
+  "id": "openai-voice",
+  "name": "自訂語音服務",
+  "version": "1.0.0",
+  "author": "ReadExtra",
+  "api": 1,
+  "description": "用你自己的語音服務朗讀。支援 OpenAI 格式的語音介面，許多可以在自己電腦上執行的語音模型也採用這種格式。書中的文字會傳送到你填寫的網址。",
+  "permissions": ["network"],
+  "main": "main.js",
+  "settings": [
+    { "key": "url", "label": "網址", "type": "url", "default": "http://127.0.0.1:8880/v1", "hint": "結尾通常是 /v1" },
+    { "key": "key", "label": "金鑰（自己架設的通常不用填）", "type": "password" },
+    { "key": "model", "label": "模型名稱", "default": "tts-1" },
+    { "key": "voices", "label": "聲音名稱，用逗號分開", "default": "alloy, nova" }
+  ]
+}

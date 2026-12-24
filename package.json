@@ -1,0 +1,29 @@
+{
+  "name": "readextra",
+  "productName": "ReadExtra",
+  "version": "0.2.1",
+  "description": "本地電子書閱讀器",
+  "author": "Acriz Lu",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "build": "node scripts/build-app.mjs",
+    "start": "npm run build && electron .",
+    "test": "node --test tests/unit/*.test.js",
+    "pack:win": "node scripts/pack-desktop.mjs win32 x64",
+    "pack:mac": "node scripts/pack-desktop.mjs darwin arm64",
+    "pack:android": "bash scripts/pack-android.sh",
+    "pack:plugins": "node scripts/pack-plugins.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "45.8.2",
+    "esbuild": "^0.25.0",
+    "fzstd": "^0.1.1",
+    "lucide-static": "^0.500.0",
+    "opencc-js": "^1.4.2",
+    "pdfjs-dist": "^6.5.438",
+    "playwright": "^1.66.1"
+  }
+}

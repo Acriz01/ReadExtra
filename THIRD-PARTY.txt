@@ -1,0 +1,17 @@
+ReadExtra uses the following open-source software.
+
+foliate-js            MIT           Copyright (c) 2022 John Factotum        https://github.com/johnfactotum/foliate-js
+zip.js                BSD-3-Clause  Copyright (c) Gildas Lormeau            https://github.com/gildas-lormeau/zip.js
+fflate                MIT           Copyright (c) Arjun Barrett             https://github.com/101arrowz/fflate
+PDF.js                Apache-2.0    Copyright Mozilla Foundation            https://github.com/mozilla/pdf.js
+  (includes OpenJPEG BSD-2-Clause, JBig2 and QCMS; Liberation fonts OFL-1.1; Foxit fonts BSD-3-Clause)
+opencc-js             MIT           Copyright (c) nk2028; dictionaries from OpenCC, Apache-2.0
+                                                                            https://github.com/nk2028/opencc-js
+Bergamot Translator   MPL-2.0       Copyright Mozilla and the Bergamot project   https://github.com/mozilla/translations
+  (translation engine, unmodified; translation packs downloaded on request are MPL-2.0 too)
+fzstd                 MIT           Copyright (c) Arjun Barrett             https://github.com/101arrowz/fzstd
+Lucide                ISC           Copyright (c) Lucide Contributors       https://github.com/lucide-icons/lucide
+Electron (desktop)    MIT           Copyright (c) Electron contributors     https://github.com/electron/electron
+  (Chromium licences: LICENSES.chromium.html next to the program)
+
+The full licence texts are available at the addresses above.

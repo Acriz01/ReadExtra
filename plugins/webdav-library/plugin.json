@@ -1,0 +1,15 @@
+{
+  "id": "webdav-library",
+  "name": "NAS 書庫（WebDAV）",
+  "version": "1.0.0",
+  "author": "ReadExtra",
+  "api": 1,
+  "description": "瀏覽 NAS 或網路硬碟裡的書，並下載到書籍資料夾。Synology、QNAP、Nextcloud 等都支援 WebDAV。",
+  "permissions": ["network"],
+  "main": "main.js",
+  "settings": [
+    { "key": "url", "label": "網址", "type": "url", "placeholder": "http://192.168.1.10:5005/書", "hint": "NAS 的 WebDAV 位址，後面可以加上資料夾" },
+    { "key": "user", "label": "帳號" },
+    { "key": "password", "label": "密碼", "type": "password", "hint": "只存在這台裝置上" }
+  ]
+}

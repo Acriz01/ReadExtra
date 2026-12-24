@@ -1,0 +1,15 @@
+{
+  "id": "opds-catalog",
+  "name": "Calibre 與 OPDS 書庫",
+  "version": "1.0.0",
+  "author": "ReadExtra",
+  "api": 1,
+  "description": "連接 Calibre 的內容伺服器，或其他提供 OPDS 目錄的書庫。",
+  "permissions": ["network"],
+  "main": "main.js",
+  "settings": [
+    { "key": "url", "label": "網址", "type": "url", "placeholder": "http://192.168.1.10:8080/opds", "hint": "Calibre：偏好設定 → 分享 → 啟動內容伺服器，再填入「電腦位址:8080/opds」" },
+    { "key": "user", "label": "帳號（沒有就留空）" },
+    { "key": "password", "label": "密碼", "type": "password" }
+  ]
+}

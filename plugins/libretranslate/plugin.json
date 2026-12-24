@@ -1,0 +1,14 @@
+{
+  "id": "libretranslate",
+  "name": "LibreTranslate",
+  "version": "1.0.0",
+  "author": "ReadExtra",
+  "api": 1,
+  "description": "連到你自己架設的 LibreTranslate 翻譯伺服器。書中的文字會傳送到你填寫的網址。",
+  "permissions": ["network"],
+  "main": "main.js",
+  "settings": [
+    { "key": "url", "label": "網址", "type": "url", "default": "http://127.0.0.1:5000" },
+    { "key": "key", "label": "金鑰（伺服器有要求才填）", "type": "password" }
+  ]
+}

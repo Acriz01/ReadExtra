@@ -1,0 +1,13 @@
+{
+  "id": "deepl-translate",
+  "name": "DeepL 翻譯",
+  "version": "1.0.0",
+  "author": "ReadExtra",
+  "api": 1,
+  "description": "用 DeepL 翻譯，需要自己在 DeepL 申請 API 金鑰。書中的文字會傳送到 DeepL。",
+  "permissions": ["network"],
+  "main": "main.js",
+  "settings": [
+    { "key": "key", "label": "API 金鑰", "type": "password", "hint": "免費方案的金鑰結尾是 :fx" }
+  ]
+}

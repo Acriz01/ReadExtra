@@ -1,0 +1,23 @@
+node_modules/
+app/dist/
+release/
+
+# never to be published: the key that signs the Android app, and personal sign-in data
+signing/
+*.p12
+*.jks
+google.json
+
+# packages belong on the Releases page; GitHub refuses files over 100 MiB
+*.apk
+*.zip
+
+# books for trying things out on this computer
+測試用書籍/
+*.epub
+*.mobi
+*.azw
+*.azw3
+*.pdf
+*.fb2
+*.cbz
