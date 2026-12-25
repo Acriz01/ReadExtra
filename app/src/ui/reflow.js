@@ -1,6 +1,7 @@
 // Viewer for everything that flows: EPUB, MOBI, AZW3, TXT, FB2, and comics.
 import '../../vendor/foliate-js/view.js'
 import { Overlayer } from '../../vendor/foliate-js/overlayer.js'
+import { getViewport } from '../../vendor/foliate-js/fixed-layout.js'
 import { convertDocument, getConverter, loadConverter } from '../text/convert.js'
 import { collectBlocks, documentSentences, rangeIn } from '../book/sentences.js'
 import { chineseScript } from '../text/normalize.js'
@@ -9,8 +10,8 @@ import { detectLanguage } from '../translate/languages.js'
 import { SectionTranslation, translateDocument } from '../translate/section.js'
 import { readMetadata } from '../book/open.js'
 import { contrast, inkOn, isColour, isDark } from '../text/colour.js'
-import { isPictureBook, makePage } from '../book/pictures.js'
-import { watchPull } from './pull.js'
+import { isPictureBook, isPlainPage, makePage } from '../book/pictures.js'
+import { watchPull, watchSwipe } from './pull.js'
 
 export const FONTS = {
     sans: '"Noto Sans TC","Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Microsoft YaHei",sans-serif',
@@ -152,6 +153,8 @@ export class ReflowViewer extends EventTarget {
             if (mark) this.#emit('mark-tap', { mark, rect: this.#rectOf(range) })
         })
         this.#watchPull(document, view)
+        // text in columns moves up and down; a finger going sideways turns its pages as well
+        view.renderer?.addEventListener('swipe', e => this.#emit('turn', e.detail))
         this.apply(this.#settings, true)
         if (book.strip) view.renderer.landing = this.#landing(position)
         await view.init({ lastLocation: position, showTextStart: false })
@@ -198,6 +201,11 @@ export class ReflowViewer extends EventTarget {
                 if (follows() && !flick && (!way || Math.abs(x) > width * .45)) return renderer().snap(0, 0)
                 if (way) this.#emit('turn', way)
             },
+        })
+        // text follows the finger by itself; pages that are pictures need this
+        watchSwipe(target, {
+            allowed: () => this.isComic && this.turning,
+            swipe: way => { this.#pulled = Date.now(); this.#emit('turn', way) },
         })
     }
     get turning() { return this.#settings.flow === 'turn' }
@@ -342,7 +350,7 @@ export class ReflowViewer extends EventTarget {
 
     #onLoad({ doc, index }) {
         if (/^about:/.test(doc.URL)) console.warn('the chapter was not let in:', index, this.book.sections[index]?.id)
-        if (this.book.pictures) makePage(doc)
+        if (this.book.pictures || this.isComic && isPlainPage(doc, getViewport(doc, this.book.rendition?.viewport))) makePage(doc)
         const vertical = /^vertical/.test(doc.defaultView.getComputedStyle(doc.body).writingMode)
         if (vertical !== this.#vertical) { this.#vertical = vertical; queueMicrotask(() => this.resize()) }
         const convert = getConverter(this.#settings.convert)

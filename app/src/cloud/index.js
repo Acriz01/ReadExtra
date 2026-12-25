@@ -104,7 +104,7 @@ class Cloud extends EventTarget {
     // ---- what
     /** Gives a key to every book there is something to say about, here or in `sizes`. */
     async #keys(sizes) {
-        for (const book of store.visible) {
+        for (const book of store.present) {
             if (isCurrent(book)) continue
             const state = store.states[book.id]
             const matters = state && (state.last || state.cleared || state.marks || state.bookmarks || state.gone) || book.u || book.fav || book.sh || book.own
@@ -196,7 +196,7 @@ class Cloud extends EventTarget {
         await this.#keys(new Set(Object.values(newest.books).map(book => book.size)))
         await this.#apply(mergeAll([newest]), place)
         if (backup.settings) store.set({ ...backup.settings, reader: { ...store.settings.reader, ...backup.settings.reader } })
-        const known = new Set(store.visible.map(keyOf))
+        const known = new Set(store.present.map(keyOf))
         return {
             count: Object.keys(newest.books).filter(key => known.has(key)).length, total: Object.keys(newest.books).length,
             undo: () => store.replaceAll(before),

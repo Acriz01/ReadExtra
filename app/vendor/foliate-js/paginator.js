@@ -940,8 +940,17 @@ export class Paginator extends HTMLElement {
         // at this point I'm basically throwing `requestAnimationFrame` at
         // anything that doesn't work
         requestAnimationFrame(() => {
-            if (globalThis.visualViewport.scale === 1)
-                this.snap(this.#touchState.vx, this.#touchState.vy)
+            if (globalThis.visualViewport.scale !== 1) return
+            // ReadExtra: how far the finger went decides, not only how fast it
+            // was in the last moment, or a finger that rests before it lets go
+            // would never turn the page
+            const { vx, vy, x0, y0, lx = x0, ly = y0 } = this.#touchState
+            const across = x0 - lx, down = y0 - ly
+            if (moved && this.#vertical && Math.abs(across) > 40 && Math.abs(across) > Math.abs(down))
+                return this.dispatchEvent(new CustomEvent('swipe', { detail: across > 0 ? 'right' : 'left' }))
+            const far = this.#vertical ? down : across, speed = this.#vertical ? vy : vx
+            if (!moved || Math.abs(far) <= 40 || speed * far < 0 && Math.abs(speed) > .3) return this.snap(vx, vy)
+            this.snap(Math.sign(far), Math.sign(far))
         })
     }
     // allows one to process rects as if they were LTR and horizontal

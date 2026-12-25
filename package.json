@@ -1,7 +1,7 @@
 {
   "name": "readextra",
   "productName": "ReadExtra",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "本地電子書閱讀器",
   "author": "Acriz Lu",
   "license": "GPL-3.0-only",

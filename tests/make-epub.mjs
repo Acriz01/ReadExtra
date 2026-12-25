@@ -19,13 +19,13 @@ const zip = files => {
     return Buffer.concat([...parts, ...list, end])
 }
 /** `pages` are the bodies of the chapters; `files` are extra [name, content] pairs. */
-export const makeEpub = (path, { title, pages, files = [] }) => {
+export const makeEpub = (path, { title, pages, files = [], fixed }) => {
     const items = pages.map((_, i) => `<item id="p${i}" href="p${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')
     writeFileSync(path, zip([
         ['mimetype', 'application/epub+zip'],
         ['META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="c.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'],
-        ['c.opf', `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="i"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="i">${title}</dc:identifier><dc:title>${title}</dc:title><dc:language>zh</dc:language></metadata><manifest>${items}${files.map(([name], i) => `<item id="f${i}" href="${name}" media-type="image/svg+xml"/>`).join('')}</manifest><spine>${pages.map((_, i) => `<itemref idref="p${i}"/>`).join('')}</spine></package>`],
-        ...pages.map((body, i) => [`p${i}.xhtml`, `<html xmlns="http://www.w3.org/1999/xhtml"><head><title/></head><body>${body}</body></html>`]),
+        ['c.opf', `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="i"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="i">${title}</dc:identifier><dc:title>${title}</dc:title><dc:language>zh</dc:language>${fixed ? '<meta property="rendition:layout">pre-paginated</meta>' : ''}</metadata><manifest>${items}${files.map(([name], i) => `<item id="f${i}" href="${name}" media-type="image/svg+xml"/>`).join('')}</manifest><spine>${pages.map((_, i) => `<itemref idref="p${i}"/>`).join('')}</spine></package>`],
+        ...pages.map((body, i) => [`p${i}.xhtml`, `<html xmlns="http://www.w3.org/1999/xhtml"><head><title/>${fixed ? `<meta name="viewport" content="${fixed}"/>` : ''}</head><body>${body}</body></html>`]),
         ...files,
     ]))
 }

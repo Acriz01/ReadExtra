@@ -13,7 +13,12 @@ const report = result => {
 export const addFolders = async (paths, onAdded) => {
     paths ??= platform.pickFolders ? await platform.pickFolders(t('folder.choose')) : await browse()
     if (!paths?.length) return
-    if (paths.every(path => store.folders.includes(path))) return toast(t('folder.already'))
+    if (paths.every(path => store.folders.includes(path))) {
+        // choosing a hidden folder again means that it should be seen again
+        const hidden = paths.filter(path => store.hidden.includes(path))
+        for (const path of hidden) store.hideFolder(path, false)
+        return hidden.length ? onAdded?.() : toast(t('folder.already'))
+    }
     // the lists already show the folder while it is still being read
     const job = store.addFolders(paths)
     onAdded?.()
@@ -46,12 +51,16 @@ const browse = () => new Promise(resolve => {
 
 export const folderSettings = () => {
     const list = h('div.folder-list')
-    const draw = () => list.replaceChildren(...store.folders.map(path => h('div.folder-row', {}, icon('folder'), h('span', {}, path),
+    // one folder alone needs no switch, unless it is hidden
+    const several = () => store.folders.length > 1 || store.hidden.length > 0
+    const shown = path => !store.hidden.includes(path)
+    const draw = () => list.replaceChildren(...store.folders.map(path => h('div.folder-row', { className: `folder-row${shown(path) ? '' : ' off'}` }, icon('folder'), h('span', {}, path),
+        several() && h('button.switch', { type: 'button', role: 'switch', 'aria-checked': String(shown(path)), title: t('folder.show'), 'aria-label': `${t('folder.show')}：${path}`, onClick: () => { store.hideFolder(path, shown(path)); draw() } }),
         button(null, t('folder.remove'), () => {
             const undo = store.removeFolder(path)
             draw()
             toast(t('folder.removed'), t('undo'), () => { undo(); draw() })
-        }))), button('plus', t('folder.add'), () => addFolders(null, draw)))
+        }))), ...[several() && h('p.hint', {}, t('folder.show.hint')), button('plus', t('folder.add'), () => addFolders(null, draw))].filter(Boolean))
     draw()
     return list
 }

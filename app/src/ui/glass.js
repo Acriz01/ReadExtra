@@ -3,10 +3,10 @@
 // small picture that is made here for the size and corners of each surface.
 import { h } from './dom.js'
 
-const FLOATING = '.bar .search, .bar .pill, .bar .only-narrow, .bar.selecting, .resume, .sheet, .menu, .toast, .popup, .panel, .reader-top, .reader-bottom, .speech-bar, .image-tools'
+const FLOATING = '.bar .search, .bar .pill, .bar .only-narrow, .bar .show-side, .bar.selecting, .resume, .sheet, .menu, .toast, .popup, .panel, .reader-top, .reader-bottom, .speech-bar, .image-tools'
 /** Thick glass bends far more, over a wider rim, and splits the light into colours. */
 const KINDS = {
-    thin: { surfaces: '.nav-group, ' + FLOATING, least: 12, most: 26, curve: 1.7, power: 2.6, split: 0 },
+    thin: { surfaces: '.side-head, .nav-group, ' + FLOATING, least: 12, most: 26, curve: 1.7, power: 2.6, split: 0 },
     thick: { surfaces: '.side, ' + FLOATING, least: 20, most: 40, curve: 1.45, power: 3.3, split: .11 },
 }
 let kind = KINDS.thin

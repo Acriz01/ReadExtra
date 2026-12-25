@@ -54,13 +54,15 @@ import keyboard from 'lucide-static/icons/keyboard.svg'
 import shield from 'lucide-static/icons/shield-check.svg'
 import convert from 'lucide-static/icons/arrow-left-right.svg'
 import moon from 'lucide-static/icons/sun-moon.svg'
+import sideshut from 'lucide-static/icons/panel-left-close.svg'
+import sideopen from 'lucide-static/icons/panel-left-open.svg'
 import wrench from 'lucide-static/icons/wrench.svg'
 
 const icons = {
     menu, search, refresh, reading, all, heart, author, folder, format, settings, plus, minus, more, back, toc, bookmark,
     speak, text, full, unfull, play, pause, previous, next, x, check, sort, grid, list, left, right, shelf, plugin,
     timer, info, select, undo, edit, trash, source, download, copy, marker, wrench, translate, cloud, image, history,
-    globe, help, palette, warn, keyboard, shield, convert, moon,
+    globe, help, palette, warn, keyboard, shield, convert, moon, sideshut, sideopen,
 }
 const parsed = {}
 

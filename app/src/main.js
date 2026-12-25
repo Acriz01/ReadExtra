@@ -13,7 +13,7 @@ import { themeOf } from './ui/reflow.js'
 import { closeTopLayer, copyText, h, sheet, toast } from './ui/dom.js'
 import { LibraryView } from './ui/library.js'
 import { Reader } from './ui/reader.js'
-import { applyAppearance, openAdvanced, openLanguages, openLog, openPacks, openPlugins, openSettings, openStyles } from './ui/settings.js'
+import { applyAppearance, openAdvanced, openLanguages, openLog, openPacks, openPlugins, openSettings, openStyles, STYLES } from './ui/settings.js'
 import { help, openHelp } from './ui/help.js'
 import { openSource } from './ui/source.js'
 import { addFolders } from './ui/folders.js'
@@ -155,7 +155,7 @@ const start = async () => {
     }, true)
     addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, .textLayer')) e.preventDefault() })
     platform.ready()
-    globalThis.readextra = { store, reader, library, plugins, packs, cloud, translateHere, look: (style, appearance = store.settings.appearance) => { store.set({ style, appearance }); applyAppearance(); look() } }
+    globalThis.readextra = { styles: STYLES, store, reader, library, plugins, packs, cloud, translateHere, look: (style, appearance = store.settings.appearance) => { store.set({ style, appearance }); applyAppearance(); look() } }
 }
 
 start().catch(error => {

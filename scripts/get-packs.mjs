@@ -1,5 +1,6 @@
 // Fetches the translation packs that come with the app into app/packs: Chinese
-// to English and English to Chinese (both ways of writing). They are Mozilla's
+// to English, English to Chinese (both ways of writing) and Japanese to English,
+// which the app joins to Japanese to Chinese. They are Mozilla's
 // models for Firefox (MPL-2.0) and too large for the source code.
 //   npm run packs            from Mozilla's public store
 //   npm run packs -- <dir>   from unpacked files in a folder, found by checksum
@@ -18,6 +19,9 @@ const PACKS = [
     { from: 'zh-Hans', to: 'en', version: '3.1', files: {
         model: '5cd149601802fc8a18124a1c1306144dbbedc058630c4ddb2d53aa76fa9c7c06', lex: '8524dd4c93ffd7f0ae7be32f77a7c14fea7cdbbebe34ea6ad0ec368d5ddd8b13',
         vocab: 'dff594318ab7d8b7b60b844ab98ebe6b932ae8045fab15235404c787715965b3' } },
+    { from: 'ja', to: 'en', version: '3.0', files: {
+        model: '3a603e20bfe1be86071913f9e23ab5129075bc0a8490151020ac4821e4f17302', lex: '525f412f0d210536c2933c78ae395fa0bf2b5ee6cc5dda61ebc2e79410ebaee4',
+        vocab: '5cb217758bae05877bb3f0c2f612e4e7c1e4cb03c10db11f4a47098d7ae62919' } },
 ]
 const out = 'app/packs', hash = data => createHash('sha256').update(data).digest('hex')
 const [folder] = process.argv.slice(2)

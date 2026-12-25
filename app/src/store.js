@@ -87,7 +87,24 @@ class Store extends EventTarget {
     }
 
     // ---- folders
-    get visible() { return this.books.filter(book => !book.away) }
+    /** Every book whose file can be reached; the backup needs these, hidden or not. */
+    get present() { return this.books.filter(book => !book.away) }
+    /** What the lists show: nothing from folders that are switched off. */
+    get visible() { const { present } = this; return this.hidden.length ? present.filter(book => !this.isHidden(book.p)) : present }
+    get hidden() { return (this.settings.hiddenFolders ?? []).filter(path => this.folders.includes(path)) }
+    get shownFolders() { const { hidden } = this; return this.folders.filter(path => !hidden.includes(path)) }
+    /** With a folder inside another one, the inner one decides. */
+    isHidden(path) {
+        let own = ''
+        for (const folder of this.folders) if (folder.length > own.length && (folder === path || isInside(path, folder))) own = folder
+        return !!own && (this.settings.hiddenFolders ?? []).includes(own)
+    }
+    hideFolder(path, hide) {
+        const others = this.hidden.filter(folder => folder !== path)
+        this.set({ hiddenFolders: hide ? [...others, path] : others })
+        this.flush()
+        this.#emit('books')
+    }
     get(id) { return this.#byId.get(id) }
     byPath(path) { return this.books.find(book => book.p === path) }
     async addFolders(paths) {
@@ -106,13 +123,15 @@ class Store extends EventTarget {
     }
     /** Takes a folder off the list; the files stay untouched. Returns an undo function. */
     removeFolder(path) {
-        const before = { folders: [...this.folders], books: this.books, states: { ...this.states } }
+        const before = { folders: [...this.folders], books: this.books, states: { ...this.states } }, { hiddenFolders } = this.settings
         this.folders = this.folders.filter(folder => folder !== path)
         const gone = this.books.filter(book => !this.folders.some(folder => isInside(book.p, folder)))
         this.#drop(gone, false)
+        this.set({ hiddenFolders: this.hidden })
         platform.watch(this.folders)
         return () => {
             Object.assign(this, before)
+            this.set({ hiddenFolders })
             this.#index()
             this.#save('library')
             this.#save('states')
@@ -163,7 +182,8 @@ class Store extends EventTarget {
         this.books = [...fresh, ...this.books]
         this.#index()
         this.#save('library')
-        return fresh.length
+        // what arrives in a hidden folder is not announced
+        return fresh.filter(book => !this.isHidden(book.p)).length
     }
     /**
      * Brings the library in line with the folders. Never asks anything. Folders
@@ -199,7 +219,8 @@ class Store extends EventTarget {
                     this.#save('library')
                 }
                 this.#emit('books')
-                total = { added: total.added + added.length, removed: total.removed + removed.length }
+                const shown = list => list.filter(book => !this.isHidden(book.p)).length
+                total = { added: total.added + shown(added), removed: total.removed + shown(removed) }
             } while (this.#again)
             return total
         }

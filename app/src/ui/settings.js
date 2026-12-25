@@ -13,7 +13,8 @@ import { openCloud } from './cloud.js'
 import { setGlass } from './glass.js'
 import { openHelp } from './help.js'
 
-export const STYLES = ['glass', 'mac', 'win7', 'plain', 'wood', 'kraft', 'ink', 'dots']
+export const STYLES = ['glass', 'mac', 'win7', 'plain', 'wood', 'kraft', 'ink', 'dots',
+    'celadon', 'indigo', 'leather', 'indexcard', 'ruled', 'newsprint', 'chalkboard', 'blueprint']
 
 export const applyAppearance = () => {
     const { appearance, style } = store.settings

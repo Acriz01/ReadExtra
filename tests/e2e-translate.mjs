@@ -215,21 +215,24 @@ const signIn = async (app, page) => {
     await page.evaluate(() => { readextra.cloud.drive.account = { id: 'client', secret: 'secret' }; return readextra.cloud.drive.connect('done') })
 }
 // with app/packs present ("npm run packs"); the engine itself is at work here
-await check('Chinese and English are translated without any download', async () => {
+await check('Chinese, English and Japanese are translated without any download', async () => {
     const list = await page.evaluate(() => fetch('/mt/packs/packs.json').then(r => r.json()))
     if (!list.length) return console.log('   (no packs in app/packs: skipped)')
     await fetch(SERVER + '/log')
     const said = await page.evaluate(async () => {
         const { packs } = readextra, { translateHere } = readextra
         const out = { missing: [] }
-        for (const [from, to] of [['en', 'zh-Hant'], ['en', 'zh-Hans'], ['zh-Hant', 'en'], ['zh-Hans', 'en']]) out.missing.push((await packs.missing(from, to)).length)
+        for (const [from, to] of [['en', 'zh-Hant'], ['en', 'zh-Hans'], ['zh-Hant', 'en'], ['zh-Hans', 'en'], ['ja', 'zh-Hant'], ['ja', 'zh-Hans'], ['ja', 'en']]) out.missing.push((await packs.missing(from, to)).length)
         out.trad = (await translateHere(['The library opens at nine and the dragon reads a book.'], { from: 'en', to: 'zh-Hant' }))[0]
         out.simp = (await translateHere(['The library opens at nine and the dragon reads a book.'], { from: 'en', to: 'zh-Hans' }))[0]
         out.fromTrad = (await translateHere(['圖書館九點開門。'], { from: 'zh-Hant', to: 'en' }))[0]
+        out.jaTrad = (await translateHere(['図書館は九時に開きます。'], { from: 'ja', to: 'zh-Hant' }))[0]
+        out.jaSimp = (await translateHere(['図書館は九時に開きます。'], { from: 'ja', to: 'zh-Hans' }))[0]
         out.fromSimp = (await translateHere(['图书馆九点开门。'], { from: 'zh-Hans', to: 'en' }))[0]
         return out
     })
-    assert.deepEqual(said.missing, [0, 0, 0, 0])
+    assert.deepEqual(said.missing, [0, 0, 0, 0, 0, 0, 0])
+    assert.match(said.jaTrad, /圖書館/); assert.match(said.jaSimp, /图书馆/); assert.doesNotMatch(said.jaTrad, /[ぁ-ん]/)
     assert.match(said.trad, /圖書館/); assert.match(said.simp, /图书馆/); assert.doesNotMatch(said.simp, /[圖書館開點讀龍]/)
     assert.match(said.fromTrad, /library/i); assert.equal(said.fromTrad, said.fromSimp)
 })

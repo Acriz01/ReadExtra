@@ -126,14 +126,17 @@ await check('deleting files: impossible until it is switched on, then it asks an
 })
 await check('a started book shows how far it has been read', async () => {
     await page.evaluate(() => { const { store } = readextra; store.setState(store.books.find(b => b.t === '雨夜書店').id, { at: 'x', f: .374, last: Date.now() }); readextra.library.go({ view: 'reading' }) })
+    await wait(200)
     const bar = page.locator('.book', { hasText: '雨夜書店' }).locator('.read-bar')
     assert.equal(await bar.getAttribute('aria-valuenow'), '37'); assert.equal(await bar.locator('.dot-text').getAttribute('aria-label'), '37%')
     const { part } = await bar.evaluate(el => ({ part: el.firstChild.getBoundingClientRect().width / el.getBoundingClientRect().width })); assert.ok(Math.abs(part - .374) < .02, String(part))
     await page.evaluate(() => { const { store } = readextra; store.clearProgress(store.books.find(b => b.t === '雨夜書店').id); readextra.library.go({ view: 'all' }) })
 })
 await check('styles: all can be chosen and are kept; the guide is found by typing', async () => {
-    for (const [name, style] of [['木書櫃', 'wood'], ['牛皮紙', 'kraft'], ['水墨', 'ink'], ['點陣螢幕', 'dots'], ['簡潔', 'plain'], ['Win7 風格', 'win7'], ['Mac 風格', 'mac'], ['預設', 'glass']]) {
-        await page.click('.nav-group >> text=介面風格'); await page.click(`.style-card >> text=${name}`)
+    const styles = await page.evaluate(() => readextra.styles)
+    assert.ok(styles.length >= 16)
+    for (const style of [...styles.slice(1), styles[0]]) {
+        await page.click('.nav-group >> text=介面風格'); assert.equal(await page.locator('.style-card').count(), styles.length); await page.click(`.style-card .view-${style}`)
         assert.equal(await page.evaluate(() => document.documentElement.dataset.style), style); assert.equal(await page.evaluate(() => readextra.store.settings.style), style)
         await page.keyboard.press('Escape')
         assert.equal(await page.evaluate(() => { const { scrollWidth, clientWidth } = document.querySelector('.shelf'); return scrollWidth - clientWidth }), 0, style)
@@ -157,7 +160,7 @@ await check('an open list can be read in every style, light and dark', async () 
         const select = document.body.appendChild(document.createElement('select')), option = select.appendChild(document.createElement('option')); select.className = 'field'
         const rgb = colour => colour.match(/[\d.]+/g).map(Number)
         const light = colour => { const [r, g, b] = rgb(colour).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }
-        for (const name of ['glass', 'mac', 'win7', 'plain', 'wood', 'kraft', 'ink', 'dots']) for (const look of ['light', 'dark']) {
+        for (const name of readextra.styles) for (const look of ['light', 'dark']) {
             readextra.look(name, look)
             const { color, backgroundColor } = getComputedStyle(option), [a, b] = [light(color), light(backgroundColor)].sort((a, b) => b - a)
             // the system lays a see-through colour on white, whatever stands behind the list

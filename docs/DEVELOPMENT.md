@@ -16,7 +16,7 @@
 | `app/src/cloud` | 備份與同步。`merge.js` 是合併規則，`places.js` 是存放位置 |
 | `app/src/i18n` | 介面文字，八種語言 |
 | `app/src/help` | 內建說明。`topics.js` 是順序，各語言的 `.json` 是內容，`[settings]` 這類方括號會換成按鈕當時的名稱 |
-| `app/src/styles.css`、`looks.css` | 版面與八種介面風格。`styles.css` 就是「簡潔」，`looks.css` 只改材質和顏色 |
+| `app/src/styles.css`、`looks.css`、`looks-more.css` | 版面與十六種介面風格。`styles.css` 就是「簡潔」，另外兩個檔案只改材質和顏色。新增風格時，把名稱加進 `app/src/ui/settings.js` 的 `STYLES`、八種語言檔的 `style.…` 和 `.view-…` 縮圖 |
 | `app/src/ui/glass.js`、`dots.js` | 液態玻璃與 Mac 風格的邊緣折射、點陣數字與點陣背景 |
 | `app/src/textures` | 木紋、紙張、水墨、Mac 與 Win7 風格的底圖，由程式產生 |
 | `site` | 介紹網頁的文字、樣式和程式 |
@@ -34,7 +34,7 @@
 
 ```
 npm install
-npm run packs           # 下載內建的中英翻譯模組到 app/packs（約 70 MB，不提交到倉庫）
+npm run packs           # 下載內建的中英日翻譯模組到 app/packs（約 105 MB，不提交到倉庫）
 npm start               # 在電腦上執行
 npm test                # 邏輯測試
 npm run pack:win        # 產生 release/ReadExtra-版本-win
@@ -46,6 +46,8 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 
 - 實機流程測試：`ELECTRON=<electron 執行檔> BOOKS=<測試書資料夾> node tests/e2e.mjs`
 - 翻頁、捲動、漫畫、顏色、多選的測試：同樣的環境變數，執行 `node tests/e2e-reading.mjs`
+- 每種風格的文字是否清楚、書籍卡有沒有重疊、側邊欄收合的測試：同樣的環境變數，執行 `node tests/e2e-styles.mjs`
+- 用手指翻頁的測試（每種格式）：同樣的環境變數，執行 `node tests/e2e-touch.mjs`
 - 翻譯、編輯、備份的測試：先執行 `node tests/mock-server.mjs`（代替 Google 和 Mozilla 的伺服器），再執行 `ELECTRON=… FOREIGN=<外文書資料夾> node tests/e2e-translate.mjs`
 - 在非 Mac 電腦上打包 macOS 版時，把環境變數 `RCODESIGN` 指向 [rcodesign](https://github.com/indygreg/apple-platform-rs)，否則 M 系列 Mac 無法啟動。
 - Android 打包需要 JDK、`aapt2`、`dalvik-exchange`、`zipalign`、`apksigner`，並把 `ANDROID_JAR` 指向 API 34 的 `android.jar`。

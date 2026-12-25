@@ -31,7 +31,7 @@ export const openSource = (source, openBook) => {
             action.disabled = true
             action.lastChild.textContent = t('source.downloading')
             try {
-                const [root] = store.folders
+                const [root] = [...store.shownFolders, ...store.folders]
                 const path = await platform.download({
                     url: entry.download.url, headers: entry.download.headers ?? {}, filename: entry.filename ?? entry.name,
                     folder: root.replace(/[\\/]+$/, '') + (root.includes('\\') ? '\\' : '/') + 'ReadExtra',

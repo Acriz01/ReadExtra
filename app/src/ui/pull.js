@@ -66,3 +66,25 @@ export const watchPull = (doc, target, { allowed = () => true, start, move, end 
     listen('pointerup', finish)
     listen('pointercancel', () => { pull = null })
 }
+
+/** Swiping with one finger where nothing follows it: tells 'left' or 'right', the side to go to. */
+export const watchSwipe = (target, { allowed, swipe }) => {
+    let from = null
+    target.addEventListener('touchstart', e => {
+        const { screenX: x, screenY: y } = e.touches[0]
+        from = e.touches.length === 1 && allowed() ? { x, y } : null
+    }, { passive: true })
+    target.addEventListener('touchmove', e => {
+        if (e.touches.length > 1) from = null
+        // otherwise the browser may take the finger for scrolling and stop telling about it
+        if (from && e.cancelable) e.preventDefault()
+    }, { passive: false })
+    target.addEventListener('touchend', e => {
+        const was = from
+        from = null
+        if (!was) return
+        const x = e.changedTouches[0].screenX - was.x, y = e.changedTouches[0].screenY - was.y
+        if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y)) swipe(x < 0 ? 'right' : 'left')
+    })
+    target.addEventListener('touchcancel', () => { from = null })
+}

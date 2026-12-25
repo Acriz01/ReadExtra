@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.4.1.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.5.0.
 
 > [!WARNING]
 > **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues). You can attach the file from Settings → Advanced → Problem log. It names folders and book files, so look it over first.
@@ -33,7 +33,7 @@ To update, replace the old program on Windows and Mac, or install the new APK on
 Windows (in PowerShell):
 
 ```powershell
-$v = "0.4.1"
+$v = "0.5.0"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS (in Terminal):
 
 ```sh
-v=0.4.1
+v=0.5.0
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -54,17 +54,19 @@ To run it from the source code you need [Node.js](https://nodejs.org) 22 or late
 git clone https://github.com/Acriz01/ReadExtra.git
 cd ReadExtra
 npm install
-npm run packs   # the built-in Chinese and English translation, optional
+npm run packs   # the built-in Chinese, English and Japanese translation, optional
 npm start
 ```
 
-Change `0.4.1` to get another version. For Android, use the APK above.
+Change `0.5.0` to get another version. For Android, use the APK above.
 
 ## How to use it
 
-1. Choose the folder with your books. You only do this once. If your books are in several places, such as a tablet and its memory card, press “Add a folder” at the side.
+1. Choose the folder with your books. You only do this once. If your books are in several places, such as a tablet and its memory card, press the + beside “By folder” at the side.
 2. New books show up by themselves and deleted ones disappear. The desktop app notices changes at once. The phone checks whenever you return to the library, or when you pull the list down.
 3. Open a book and read.
+
+To hide a folder for a while, switch it off in the settings under the book folders. The switches appear once there are two folders. Its books leave the library, the browse lists and the search, and your progress is kept. This is not a password: anyone who opens the settings still sees the name of the folder.
 
 ReadExtra normally only reads your book files. It never changes or deletes them. There are two exceptions, and you have to turn on both yourself: [deleting files](#deleting-files), and downloading books with the NAS or Calibre plugin (they go into a folder named `ReadExtra` inside your book folder).
 
@@ -84,7 +86,16 @@ Every book you have opened shows a clear bar and a percentage on its cover. “R
 
 ### Styles
 
-“Style” at the side, under “Browse”, offers the standard look (glass cards over a cover printed in dots), Mac style, Win7 style, plain, wooden bookcase, kraft paper, ink wash and dot matrix, each in light and dark. The globe at the bottom of the side list changes the language.
+“Style” at the side, under “Browse”, offers sixteen looks, each in light and dark:
+
+- Standard (glass cards over a cover printed in dots), Mac style, Win7 style, plain
+- Wooden bookcase, kraft paper, ink wash, dot matrix
+- Celadon, indigo dye, gilt leather, card catalogue
+- Squared paper, newspaper, white and black board, blueprint
+
+The globe at the bottom of the side list changes the language.
+
+To see more books at once, put the side list away with the icon beside the name at the top left. The icon in the same corner brings it back.
 
 ### Turning pages
 
@@ -136,7 +147,7 @@ To tidy up your folders with ReadExtra, turn on “Allow deleting book files” 
 
 Press “Translate” while reading and choose “Both languages” or “Translation only”. For PDFs the translation appears beside the page. You can also select some text and press “Translate”.
 
-- Chinese and English are built in and work at once. Other languages need a translation pack the first time (the list shows its size). After that no internet is needed. Nothing from the book is sent anywhere.
+- Chinese and English, and Japanese into either, are built in and work at once. Other languages need a translation pack the first time (the list shows its size). After that no internet is needed. Nothing from the book is sent anywhere.
 - Finished translations are saved on the device, so a book opens with the same words every time. “Translate the whole book now” does everything in one go. “Translate again” clears the saved translation of that book.
 - The packs are the ones Firefox uses. They are good for following a text; tone and wordplay in novels often suffer. For better results install the `ai-translate` plugin, which uses a language model on your own computer or an online service.
 - Packs are managed under Settings → Advanced → Translation packs. If the download does not work, download a pack (for example `en-to-zh-Hant.zip`) from the [Releases page](https://github.com/Acriz01/ReadExtra/releases) and install it.

@@ -21,6 +21,17 @@ export const isPictureBook = async book => {
     return pictures >= seen * .8
 }
 
+/** A comic that says what it is, and whose page is one whole picture, not a piece of a larger one. */
+export const isPlainPage = (doc, { width, height }) => {
+    const picture = pictureOf(doc)
+    if (!picture?.naturalWidth || picture.closest('svg')) return false
+    const page = width / height, own = picture.naturalWidth / picture.naturalHeight
+    if (!page || own / page < 1.6) return true
+    // twice as wide as the page: both halves on one page, or this half only?
+    const wide = doc.defaultView.getComputedStyle(picture).width
+    return parseFloat(wide) <= (wide.endsWith('%') ? 100 : width * 1.05)
+}
+
 /** Turns a chapter of such a book into a page of its own size: the picture and nothing around it. */
 export const makePage = doc => {
     const picture = pictureOf(doc)
@@ -35,8 +46,9 @@ export const makePage = doc => {
         } else ({ naturalWidth: width, naturalHeight: height } = picture)
         width ||= 1000
         height ||= 1430
-        style.textContent = `html, body { margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; max-width: none !important; }
-            body > * { display: block !important; width: ${width}px !important; height: ${height}px !important; max-width: none !important; max-height: none !important; margin: 0 !important; }`
+        style.textContent = `html, body { margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; max-width: none !important; position: static !important; transform: none !important; }
+            /* files put the picture in the middle in many ways: moved half to the right, then pulled back */
+            body > * { display: block !important; position: static !important; float: none !important; transform: none !important; translate: none !important; zoom: 1 !important; padding: 0 !important; border: 0 !important; object-fit: fill !important; width: ${width}px !important; height: ${height}px !important; max-width: none !important; max-height: none !important; margin: 0 !important; }`
         doc.body.replaceChildren(svg ?? picture)
     } else {
         // the few pages with words

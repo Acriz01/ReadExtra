@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-免費的本地電子書閱讀器，支援 Windows、macOS（M 系列晶片）和 Android。目前版本 0.4.1。
+免費的本地電子書閱讀器，支援 Windows、macOS（M 系列晶片）和 Android。目前版本 0.5.0。
 
 > [!WARNING]
 > **這是早期版本**，功能只經過部分測試，使用時可能會遇到問題。遇到問題請到 [GitHub 回報](https://github.com/Acriz01/ReadExtra/issues)，可以附上「設定 → 進階 → 問題紀錄」存成的檔案（內容包含資料夾和檔案名稱，請先看過）。
@@ -33,7 +33,7 @@
 Windows（在 PowerShell 執行）：
 
 ```powershell
-$v = "0.4.1"
+$v = "0.5.0"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS（在終端機執行）：
 
 ```sh
-v=0.4.1
+v=0.5.0
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -54,17 +54,19 @@ open "ReadExtra-$v-mac/ReadExtra.app"
 git clone https://github.com/Acriz01/ReadExtra.git
 cd ReadExtra
 npm install
-npm run packs   # 內建的中英翻譯模組，可以省略
+npm run packs   # 內建的中英日翻譯模組，可以省略
 npm start
 ```
 
-把 `0.4.1` 換成想要的版本號，就能下載其他版本。Android 請直接用上面的 APK。
+把 `0.5.0` 換成想要的版本號，就能下載其他版本。Android 請直接用上面的 APK。
 
 ## 使用方式
 
-1. 開啟後選擇放書的資料夾，只需要選一次。書放在好幾個地方（例如平板和記憶卡）時，按側邊的「新增資料夾」再加。
+1. 開啟後選擇放書的資料夾，只需要選一次。書放在好幾個地方（例如平板和記憶卡）時，按側邊「按資料夾」右邊的「＋」再加。
 2. 之後放進去的書會自動出現，刪掉的書會自動消失。電腦版會自動偵測；手機回到書庫時會自動檢查，也可以把清單往下拉來更新。
 3. 點書就能閱讀。
+
+想暫時隱藏某個資料夾，到「設定 → 書籍資料夾」關掉它的開關（有兩個以上的資料夾時才會出現）。裡面的書會從書庫、瀏覽和搜尋結果消失，進度會保留。這不是密碼保護，打開設定的人還是看得到資料夾名稱。
 
 ReadExtra 平常只讀取書檔，不會修改或刪除。只有兩個例外，都要你自己打開：[刪除書檔](#刪除書檔)，以及從 NAS 或 Calibre 外掛下載書（檔案會存進書籍資料夾裡的 `ReadExtra` 資料夾）。
 
@@ -84,7 +86,16 @@ ReadExtra 平常只讀取書檔，不會修改或刪除。只有兩個例外，�
 
 ### 介面風格
 
-位置：側邊的「瀏覽 → 介面風格」。有預設（玻璃卡片與點陣書封）、Mac 風格、Win7 風格、簡潔、木書櫃、牛皮紙、水墨和點陣螢幕八種，每種都有淺色和深色。介面語言可以按側邊下方的地球圖示更換。
+位置：側邊的「瀏覽 → 介面風格」。共有十六種，每種都有淺色和深色：
+
+- 預設（玻璃卡片與點陣書封）、Mac 風格、Win7 風格、簡潔
+- 木書櫃、牛皮紙、水墨、點陣螢幕
+- 青瓷、藍染、皮革燙金、卡片目錄
+- 方格筆記、報紙、白板與黑板、藍圖
+
+介面語言可以按側邊下方的地球圖示更換。
+
+想一次看到更多書，按左上角名稱旁的圖示收起側邊欄，再按一次左上角的圖示就會展開。
 
 ### 翻頁
 
@@ -136,7 +147,7 @@ CBZ，以及每頁一張圖的 EPUB 和 PDF 都能讀。想一路往下捲，選
 
 閱讀時按「翻譯」，選「雙語對照」或「只看譯文」。PDF 的譯文會顯示在頁面旁邊。也可以選取一段文字，再按「翻譯」。
 
-- 中文和英文互譯已經內建，打開就能用。其他語言第一次使用時要下載翻譯模組（清單上會寫出大小），之後不需要網路。書的內容不會傳出去。
+- 中英互譯和日文翻中文已經內建，打開就能用。其他語言第一次使用時要下載翻譯模組（清單上會寫出大小），之後不需要網路。書的內容不會傳出去。
 - 翻過的內容會存在這台裝置上，下次打開直接顯示，不會重新翻譯，也不會變。「先翻好整本書」可以一次翻完。「重新翻譯」會清掉這本書的譯文再翻一次。
 - 模組來自 Firefox 的翻譯功能，適合看懂大意；小說的語氣和雙關語常常翻不好。想要更好的品質，可以安裝 `ai-translate` 外掛，使用自己電腦上的語言模型或線上服務。
 - 模組的下載和移除在「設定 → 進階 → 本地翻譯模組」。無法下載時，可以從 [Releases 頁面](https://github.com/Acriz01/ReadExtra/releases)下載模組檔（例如 `en-to-zh-Hant.zip`）再安裝。

@@ -16,6 +16,10 @@ const comic = name => makeEpub(path.join(root, '漫畫', `${name}.epub`), {
     pages: Array.from({ length: 16 }, (_, i) => i === 9 ? '<h1>作者的話</h1><p>謝謝大家看到這裡。</p>' : `<div style="padding: 20px"><img src="p${i}.svg" style="width: 100%"/></div>`),
 })
 comic('貓偵探 1'); comic('貓偵探 2')
+// comics put their picture in the middle in several ways, and some only fit the screen they were made for
+const placed = (name, style, fixed) => makeEpub(path.join(root, '漫畫', `${name}.epub`), { title: name, fixed, files: Array.from({ length: 8 }, (_, i) => drawing(i)), pages: Array.from({ length: 8 }, (_, i) => `<div style="position: relative; width: 100%; height: 100%"><div><img src="p${i}.svg" style="${style}"/></div></div>`) })
+const PLACED = { '置中 1': ['position: absolute; left: 50%; margin-left: -400px'], '置中 2': ['position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%)'], '置中 3': ['position: relative; left: 50%; float: right'], '置中 4': ['position: absolute; left: 50%; height: 100%', 'width=800, height=1140'], '置中 5': ['position: absolute; left: 50%; height: 100%', 'width=1072, height=1140'], '跨頁': ['position: absolute; left: 50%; width: 100%', 'width=400, height=1140'] }
+for (const [name, args] of Object.entries(PLACED)) placed(name, ...args)
 
 let passed = 0
 const only = process.argv[2]
@@ -112,6 +116,13 @@ await check('comics scroll as one strip with the wheel, also when the file does 
     await set({ flow: 'horizontal' }); await press('Home', 700); await wheel(6); assert.ok((await look()).page >= 2)
     await pull([640, 400], [240, 400]); assert.ok(await place() > 700)
 })
+await check('the picture of a comic fills its page, however the file places it', async () => {
+    for (const name of Object.keys(PLACED)) for (const flow of ['turn', 'vertical', 'horizontal']) {
+        await open(name); await set({ flow }); await go(.5)
+        const boxes = await page.evaluate(() => document.querySelector('foliate-view').renderer.getContents().map(({ doc }) => { const { x, y, width, height } = doc.querySelector('img').getBoundingClientRect(), { innerWidth, innerHeight } = doc.defaultView; return [x, y, width - innerWidth, height - innerHeight].map(Math.round) }))
+        assert.ok(boxes.length); for (const box of boxes) assert.deepEqual(box, [0, 0, 0, 0], `${name} ${flow}`)
+    }
+})
 await check('a comic can be read from right to left, and the next volume follows it', async () => {
     await open('貓偵探 1'); await go(0); await page.evaluate(() => readextra.reader.openPanel('layout')); await wait(200)
     await page.click('.panel >> text=由右往左'); await wait(500); await page.keyboard.press('Escape')
@@ -179,8 +190,23 @@ await check('a second folder is there at once, and its books follow', async () =
     assert.equal(await page.locator('.rows .row').count(), 2); assert.match(await page.locator('.rows .row').nth(1).innerText(), /第二個資料夾[\s\S]*讀取中/)
     await until(() => readextra.store.books.some(b => b.p.includes('第二個資料夾'))); await page.evaluate(() => { globalThis.slow = false }); await until(() => !readextra.store.scanning)
     assert.match(await page.locator('.rows .row').nth(1).innerText(), /1$/); assert.equal(await page.locator('.rows .busy').count(), 0)
-    assert.deepEqual(await page.locator('.nav-group', { hasText: '瀏覽' }).locator('.nav-item').allInnerTexts(), ['按作者', '按資料夾', '按格式', '新增資料夾', '介面風格'])
+    assert.deepEqual(await page.locator('.nav-group', { hasText: '瀏覽' }).locator('.nav-item').allInnerTexts(), ['按作者', '按資料夾', '按格式', '介面風格'])
+    assert.equal(await page.locator('.nav-with', { hasText: '按資料夾' }).locator('[aria-label=新增資料夾]').count(), 1)
     assert.equal(await page.locator('.title-row .btn', { hasText: '新增資料夾' }).count(), 1)
+})
+await check('a folder that is switched off is seen nowhere, and comes back with its progress', async () => {
+    const all = await page.evaluate(() => { const { store, library } = readextra, book = store.books.find(b => b.p.includes('第二個資料夾')); store.setState(book.id, { at: 'x', f: .5, last: Date.now() + 9e6 }); store.setFavourite([book.id], true); library.go({ view: 'folder', path: store.folders[1] }); return store.visible.length })
+    await page.click('.nav-foot >> text=設定'); assert.equal(await page.locator('.folder-row .switch').count(), 2)
+    await page.locator('.folder-row .switch').nth(1).click(); assert.equal(await page.locator('.folder-row.off').count(), 1); await page.keyboard.press('Escape')
+    // the folder that was open closes by itself
+    assert.equal(await page.locator('.rows .row').count(), 1); assert.ok(!(await page.locator('.library').innerText()).includes('第二個資料夾'))
+    for (const view of ['all', 'reading', 'favourites']) { await page.evaluate(view => readextra.library.go({ view }), view); assert.equal(await page.evaluate(() => [...document.querySelectorAll('.library [data-id]')].filter(el => readextra.store.get(el.dataset.id).p.includes('第二個資料夾')).length), 0, view) }
+    assert.deepEqual(await page.evaluate(() => [readextra.store.visible.length, readextra.store.present.length]), [all - 1, all])
+    await page.evaluate(() => readextra.store.refresh()); assert.equal(await page.evaluate(() => readextra.store.visible.length), all - 1)
+    await page.evaluate(() => readextra.store.hideFolder(readextra.store.folders[0], true)); assert.match(await page.locator('.empty').innerText(), /資料夾都關閉了/)
+    await page.evaluate(() => { for (const f of readextra.store.folders) readextra.store.hideFolder(f, false) })
+    assert.equal(await page.evaluate(() => { const { store } = readextra; return store.state(store.visible.find(b => b.p.includes('第二個資料夾')).id).f }), .5)
+    await page.evaluate(() => readextra.library.go({ view: 'all' }))
 })
 await check('the problem log tells what happened', async () => {
     await page.evaluate(() => console.warn('something odd', new Error('test'))); await page.click('.nav-foot >> text=設定'); await page.click('.sheet >> text=進階'); await page.click('.sheet >> text=問題紀錄')
