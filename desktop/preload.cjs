@@ -35,5 +35,8 @@ contextBridge.exposeInMainWorld('rxDesktop', {
     onOpenFile: on('open-file'),
     onFullscreen: on('fullscreen'),
     onFocus: on('focus'),
+    holdClose: value => ipcRenderer.send('hold-close', value),
+    onLeaving: on('leaving'),
+    left: () => ipcRenderer.send('left'),
     onFetchProgress: on('fetch-progress'),
 })

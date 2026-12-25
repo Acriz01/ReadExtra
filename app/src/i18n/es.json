@@ -259,6 +259,7 @@
  "translate.invalid": "No es un paquete de traducción válido: {e}",
  "cloud": "Copia de seguridad y sincronización",
  "cloud.short": "Guarda tus datos de lectura en Google Drive. Desactivado al principio",
+ "cloud.early": "Esta es una versión temprana. La copia y la sincronización aún no se han probado; es mejor no usarlas por ahora.",
  "cloud.about": "Guarda la posición, marcadores, subrayados, estanterías, favoritos y los títulos y portadas cambiados. Los archivos de los libros no se suben y nunca se borra un libro.",
  "cloud.mode": "Modo",
  "cloud.off": "No",

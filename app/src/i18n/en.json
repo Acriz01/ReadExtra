@@ -259,6 +259,7 @@
  "translate.invalid": "Not a valid translation pack: {e}",
  "cloud": "Backup and sync",
  "cloud.short": "Keep your reading records in Google Drive. Off by default",
+ "cloud.early": "This is an early version. Backup and sync has not been tested yet, so it is better not to use it for now.",
  "cloud.about": "Keeps your place, bookmarks, highlights, shelves, favourites, and the titles and covers you changed. Book files are never uploaded, and no book is ever deleted.",
  "cloud.mode": "Mode",
  "cloud.off": "Off",

@@ -308,6 +308,30 @@ await check('backup into a folder, restore, and undo', async () => {
     assert.equal(await progress(), undefined)
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape')
 })
+await check('closing right after reading sends the place, and a new computer gets it by itself', async () => {
+    for (const mode of ['sync', 'backup']) {
+        const base2 = path.join(base, 'leave-' + mode), folder = path.join(base2, 'cloud'), one = path.join(base2, 'one'), two = path.join(base2, 'two')
+        for (const dir of [folder, one, two]) mkdirSync(dir, { recursive: true })
+        cpSync(path.join(root, 'Alice.epub'), path.join(one, 'Alice.epub')); cpSync(path.join(root, 'Alice.epub'), path.join(two, '另一個名字.epub'))
+        const start = async (books, more) => { const it = await launch({ folders: [books], settings: { ...settings, cloud: { mode, where: 'folder', folder } }, ...more }); await it.page.waitForFunction(() => readextra.store.books.length === 1 && readextra.store.books[0].iv); return it }
+        const place = p => p.evaluate(() => readextra.store.state(readextra.store.books[0].id).f)
+        const a = await start(one); await wait(2500)
+        await a.page.evaluate(() => readextra.library.openBook(readextra.store.books[0])); await a.page.waitForFunction(() => readextra.reader.viewer?.location); await wait(300)
+        await a.page.evaluate(() => readextra.reader.viewer.goToFraction(0.6)); await wait(500)
+        const read = await place(a.page); assert.ok(read > .4, String(read))
+        const began = Date.now(); await a.app.close(); assert.ok(Date.now() - began < 5000, 'closing takes ' + (Date.now() - began))
+        const sent = readdirSync(folder).filter(name => name.endsWith('.json')); assert.equal(sent.length, 1)
+        assert.equal(Object.values(JSON.parse(readFileSync(path.join(folder, sent[0]), 'utf8')).books)[0].read.f, read)
+        const b = await start(two)
+        try {
+            if (mode === 'sync') await b.page.waitForFunction(f => readextra.store.state(readextra.store.books[0].id).f === f, read, { timeout: 6000 })
+            else {
+                await wait(2500); assert.equal(await place(b.page), undefined)
+                await b.page.evaluate(async () => { const { cloud } = readextra; await cloud.restore((await cloud.backups()).find(copy => !copy.own).name) }); assert.equal(await place(b.page), read)
+            }
+        } finally { await b.app.close() }
+    }
+})
 await check('no unexpected errors', async () => { assert.deepEqual(log.filter(l => /PAGEERROR/.test(l)), []) })
 await app.close()
 rmSync(base, { recursive: true, force: true })

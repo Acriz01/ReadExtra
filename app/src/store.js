@@ -28,6 +28,8 @@ class Store extends EventTarget {
     #timer
     #scanning = null
     #again = false
+    /** Grows with every change to books and what is remembered about them. */
+    changes = 0
 
     async init() {
         const [settings, library, states] = await Promise.all(['settings.json', 'library.json', 'states.json'].map(platform.load))
@@ -48,6 +50,7 @@ class Store extends EventTarget {
     // ---- saving
     #save(what, soon = 500) {
         this.#dirty.add(what)
+        if (what !== 'settings') this.changes++
         clearTimeout(this.#timer)
         this.#timer = setTimeout(() => this.flush(), soon)
     }

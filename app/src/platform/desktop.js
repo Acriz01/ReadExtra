@@ -31,6 +31,8 @@ export const desktop = rx && {
     onInsets: none,
     onFoldersChanged: rx.onFoldersChanged,
     onResume: rx.onFocus,
+    holdClose: rx.holdClose,
+    onLeave: run => rx.onLeaving(() => run().finally(rx.left)),
     onOpenFile: rx.onOpenFile,
     onFullscreen: rx.onFullscreen,
     request: rx.request,

@@ -259,6 +259,7 @@
  "translate.invalid": "Kein gültiges Übersetzungspaket: {e}",
  "cloud": "Sicherung und Abgleich",
  "cloud.short": "Lesestand in Google Drive sichern. Anfangs ausgeschaltet",
+ "cloud.early": "Dies ist eine frühe Version. Sicherung und Abgleich sind noch nicht getestet; bitte vorerst besser nicht verwenden.",
  "cloud.about": "Gesichert werden Lesestand, Lesezeichen, Markierungen, Regale, Favoriten sowie geänderte Titel und Cover. Buchdateien werden nie hochgeladen und kein Buch wird gelöscht.",
  "cloud.mode": "Modus",
  "cloud.off": "Aus",

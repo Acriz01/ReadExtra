@@ -43,6 +43,7 @@ ${LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.code}" href="https://a
 <main>
 <div class="hero"><h1>${T.h1.map(line => `<span>${line}</span>`).join('')}</h1><p class="lead">${T.lead}</p>
 <div class="get"><a class="btn" id="main" href="${link('win')}">${arrow}${T.get.replace('{os}', 'Windows')}</a><a href="#download">${T.others}</a><span id="ios" hidden>${T.ios}</span></div>
+<p class="early"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4m0 4h.01"/></svg><span><b>${T.early[0]}</b>　${T.early[1]} <a href="${REPO}/issues">${T.early[2]}</a></span></p>
 <div class="pick" role="group" aria-label="${T.styles}"><p>${T.styles}</p>${Object.entries(T.style).map(([id, name]) => `<button type="button" data-style="${id}" aria-pressed="${id === 'glass'}"><i class="i-${id}"></i>${name}</button>`).join('')}</div>
 <div class="window"><img id="shot" src="assets/${code}-glass.webp" width="1440" height="900" alt="${esc(T.shot.replace('{style}', T.style.glass))}"></div></div>
 

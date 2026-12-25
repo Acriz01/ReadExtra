@@ -94,6 +94,12 @@ const start = async () => {
     // ---- backup and sync, when they are turned on
     cloud.openBook = () => reader.isOpen && !reader.transient ? reader.book.id : null
     cloud.addEventListener('changed', () => indexer.start())
+    // closing the program right after reading must not lose the last pages for the other devices
+    const hold = () => platform.holdClose(cloud.ready)
+    cloud.addEventListener('change', hold)
+    hold()
+    platform.onLeave(() => cloud.leave())
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cloud.leave() })
     cloud.addEventListener('expired', () => toast(cloudError({ code: 'expired' }), t('settings'), openCloud))
     cloud.addEventListener('elsewhere', ({ detail }) => toast(t('cloud.elsewhere', { p: Math.round((detail.f ?? 0) * 100) }), t('cloud.elsewhere.go'), () => reader.goTo(detail.at)))
     for (const name of ['books', 'book']) store.addEventListener(name, () => { if (!cloud.busy) cloud.soon(20000) })

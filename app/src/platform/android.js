@@ -64,6 +64,9 @@ export const android = rx && {
     onInsets: on('insets'),
     onFoldersChanged: on('folders-changed'),
     onResume: on('resume'),
+    // no window to hold: going to the back is noticed by the page itself
+    holdClose: () => {},
+    onLeave: () => {},
     onOpenFile: on('open-file'),
     onFullscreen: () => {},
     onHighlight: on('highlight'),

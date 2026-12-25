@@ -32,6 +32,9 @@ class Cloud extends EventTarget {
     busy = false
     error = null
     #soon
+    #due = 0
+    #running = null
+    #seen = -1
     #last = 0
     async init() {
         this.drive = new GoogleDrive(await platform.load('cloud.json').catch(() => null), account => platform.save('cloud.json', account), store.settings.cloud.hosts)
@@ -54,15 +57,32 @@ class Cloud extends EventTarget {
     /** After something happened; several things in a row count as one. */
     soon(ms = 4000) {
         if (!this.ready) return
+        const due = Date.now() + ms
+        // a later wish never puts off an earlier one, or a busy library would wait for ever
+        if (this.#due && this.#due <= due) return
         clearTimeout(this.#soon)
-        this.#soon = setTimeout(() => this.run().catch(() => {}), ms)
+        this.#due = due
+        this.#soon = setTimeout(() => {
+            this.#due = 0
+            if (this.busy) this.soon(2000)
+            else this.run().catch(() => {})
+        }, ms)
     }
     /** When the app comes to the front again. */
-    returned() { if (Date.now() - this.#last > 300000) this.soon(500) }
+    returned() { if (Date.now() - this.#last > 30000) this.soon(500) }
+    /** The program closes or goes to the back: what was read last goes out now. */
+    async leave() {
+        if (!this.ready) return
+        await this.#running?.catch(() => {})
+        if (store.changes !== this.#seen) await this.run().catch(() => {})
+    }
 
-    async run() {
-        if (this.busy || !this.ready) return
+    /** One at a time; asking again meanwhile waits for the one under way. */
+    run() { return this.#running ??= this.#work().finally(() => { this.#running = null }) }
+    async #work() {
         clearTimeout(this.#soon)
+        this.#due = 0
+        if (!this.ready) return
         this.busy = true
         this.error = null
         this.#emit('change')
@@ -92,7 +112,7 @@ class Cloud extends EventTarget {
             try { const k = await fingerprint(book); store.update(book.id, { k, kv: `${book.s}:${book.m}` }) } catch { /* gone in the meantime */ }
         }
     }
-    #snapshot() { return takeSnapshot(store, keyOf) }
+    #snapshot() { this.#seen = store.changes; return takeSnapshot(store, keyOf) }
     async #sendCovers(snapshot, there) {
         const names = new Set(there.map(file => file.name))
         const byKey = new Map(store.books.filter(book => book.ownCover).map(book => [book.k, book]))

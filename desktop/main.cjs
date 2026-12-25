@@ -31,6 +31,7 @@ const openBook = file => {
 
 if (!app.requestSingleInstanceLock()) app.quit()
 app.on('second-instance', (_, argv) => {
+    stay()
     if (win?.isMinimized()) win.restore()
     win?.focus()
     openBook(bookArgument(argv))
@@ -40,6 +41,25 @@ app.on('open-file', (event, file) => { event.preventDefault(); openBook(file) })
 const windowFile = () => path.join(app.getPath('userData'), 'window.json')
 const readWindow = () => {
     try { return JSON.parse(fs.readFileSync(windowFile(), 'utf8')) } catch { return {} }
+}
+
+// With backup or sync turned on, the window goes at once but the program stays
+// a moment longer to send what was read last. Never longer than LEAVE_WITHIN.
+const LEAVE_WITHIN = 8000
+let holding = false, leaving = null
+const closeNow = () => {
+    if (!leaving) return
+    clearTimeout(leaving)
+    leaving = null
+    holding = false
+    win?.close()
+}
+/** Opened again in the meantime. */
+const stay = () => {
+    if (!leaving) return
+    clearTimeout(leaving)
+    leaving = null
+    win?.show()
 }
 
 const createWindow = () => {
@@ -56,16 +76,23 @@ const createWindow = () => {
     })
     if (saved.maximized) win.maximize()
     win.once('ready-to-show', () => win.show())
-    win.on('close', () => {
+    win.on('close', event => {
         const { width, height, x, y } = win.getNormalBounds()
-        try { fs.writeFileSync(windowFile(), JSON.stringify({ width, height, x, y, maximized: win.isMaximized() })) } catch { /* not worth stopping for */ }
+        if (win.isVisible()) try { fs.writeFileSync(windowFile(), JSON.stringify({ width, height, x, y, maximized: win.isMaximized() })) } catch { /* not worth stopping for */ }
+        if (!holding) return
+        event.preventDefault()
+        if (leaving) return
+        leaving = setTimeout(closeNow, LEAVE_WITHIN)
+        win.hide()
+        win.webContents.send('leaving')
     })
     win.on('focus', () => win.webContents.send('focus'))
     win.on('enter-full-screen', () => win.webContents.send('fullscreen', true))
     win.on('leave-full-screen', () => win.webContents.send('fullscreen', false))
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(ORIGIN)) event.preventDefault() })
-    win.webContents.on('did-start-loading', () => { pageReady = false })
+    // the pages of a book load in frames of their own, which say nothing about the app
+    win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => { if (isMainFrame && !isSameDocument) pageReady = holding = false })
     win.loadURL(ORIGIN + '/')
 }
 
@@ -176,6 +203,8 @@ app.whenReady().then(() => {
         return result
     })
     ipcMain.handle('cancel-sign-in', () => { awaitSignIn.cancel?.() })
+    ipcMain.on('hold-close', (_, value) => { holding = value })
+    ipcMain.on('left', closeNow)
     ipcMain.on('ready', () => {
         pageReady = true
         for (const file of waiting.splice(0)) openBook(file)
@@ -183,6 +212,6 @@ app.whenReady().then(() => {
 
     waiting.push(...[bookArgument(process.argv)].filter(Boolean))
     createWindow()
-    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
+    app.on('activate', () => { stay(); if (!BrowserWindow.getAllWindows().length) createWindow() })
 })
 app.on('window-all-closed', () => app.quit())

@@ -2,7 +2,10 @@
 
 # ReadExtra
 
-免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.3.2。
+免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.3.3。
+
+> [!WARNING]
+> **这是早期版本**，功能只经过部分测试，使用时可能会遇到问题。遇到问题请到 [GitHub 反馈](https://github.com/Acriz01/ReadExtra/issues)。
 
 **[介绍与下载网页](https://acriz01.github.io/ReadExtra/zh-Hans.html)**
 
@@ -30,7 +33,7 @@
 Windows（在 PowerShell 执行）：
 
 ```powershell
-$v = "0.3.2"
+$v = "0.3.3"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -39,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS（在终端执行）：
 
 ```sh
-v=0.3.2
+v=0.3.3
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -54,7 +57,7 @@ npm install
 npm start
 ```
 
-把 `0.3.2` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
+把 `0.3.3` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
 
 ## 使用方式
 
@@ -112,13 +115,42 @@ ReadExtra 平常只读取书籍文件，不会修改或删除。只有两个例�
 
 ### 备份与同步
 
-位置：设置 → 高级 → 备份与同步，默认关闭。会保存阅读进度、书签、划线、书库、最爱，以及改过的书名和封面。不会上传书籍文件，也不会删除任何书。
+> [!CAUTION]
+> **这是早期版本，备份与同步尚未经过测试，建议先不要使用。**
 
-- **只备份：** 每天存一份，保留最近 14 份。
-- **同步：** 在每台设备上都打开，就能接着读。同一个文件在不同设备上文件名不同也认得。
-- **存放位置：** 可以登录 Google 云端硬盘；电脑版也可以选一个由 Google 云端硬盘、OneDrive 等程序自动同步的文件夹，不必登录。
+这个功能把你的**阅读记录**另外存一份。换电脑、重装系统，或在好几台设备上轮流读时，记录就不会丢。默认关闭，位置在设置 → 高级 → 备份与同步。
 
-登录 Google 之前，要先替 ReadExtra 申请一组客户端 ID，做法在 [docs/GOOGLE-DRIVE.md](docs/GOOGLE-DRIVE.md)。
+- **会保存：** 阅读进度、书签、划线、自定义书库、最爱，以及你改过的书名、作者和封面。
+- **不会保存：** 书籍文件本身。要在另一台设备上读同一本书，请自己把文件放过去。只要是同一个文件，就算文件名不同，记录也会自动接上。
+- 这个功能不会删除任何书。
+
+**第一步：选模式**
+
+| | 只备份 | 同步 |
+| --- | --- | --- |
+| 适合谁 | 只用一台设备，怕电脑坏掉或要重装 | 在两台以上的设备轮流读 |
+| 会做什么 | 有打开 ReadExtra 的日子各存一份，保留最近 14 份 | 把每台设备的记录合在一起，换一台就从最后读到的地方接着读 |
+| 你要做什么 | 需要时按“还原”，选要回到哪一天 | 每台设备都要打开，之后不用管它 |
+
+**第二步：选存放位置**
+
+| | 电脑上的文件夹 | Google 云端硬盘 |
+| --- | --- | --- |
+| 哪些设备能用 | 只有电脑 | 电脑和手机 |
+| 要登录吗 | 不用 | 要登录 Google |
+| 事前准备 | 选一个由 Google 云端硬盘、OneDrive 等程序自动同步的文件夹 | 目前要先申请一组客户端 ID，做法在 [docs/GOOGLE-DRIVE.md](docs/GOOGLE-DRIVE.md) |
+
+使用同步时，所有设备都要选同一种存放位置，不能一台选文件夹、另一台选 Google 云端硬盘。选文件夹的话，每台电脑要选同一个云端文件夹；换到另一台之前，先等云端程序传完。
+
+设置好之后会自动执行，想马上存一次可以按“立即执行”。
+
+**换了新电脑，怎么拿回记录？**
+
+1. 在新电脑安装 ReadExtra，把书放进书籍文件夹。
+2. 打开“备份与同步”，选和以前一样的模式和存放位置。
+3. 以前用“同步”的话，记录会自动回来。以前用“只备份”的话，按“还原”，选标着“另一台设备”的最新一份。
+
+还原错了，可以马上按“撤销”。
 
 ### 电脑快捷键
 

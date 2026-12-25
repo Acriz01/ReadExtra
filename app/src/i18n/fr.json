@@ -259,6 +259,7 @@
  "translate.invalid": "Module de traduction non valide : {e}",
  "cloud": "Sauvegarde et synchronisation",
  "cloud.short": "Garder vos données de lecture dans Google Drive. Désactivé par défaut",
+ "cloud.early": "Ceci est une version préliminaire. La sauvegarde et la synchronisation n’ont pas encore été testées ; mieux vaut ne pas les utiliser pour l’instant.",
  "cloud.about": "Sont gardés : position, signets, surlignages, étagères, favoris, titres et couvertures modifiés. Aucun fichier de livre n’est envoyé et aucun livre n’est supprimé.",
  "cloud.mode": "Mode",
  "cloud.off": "Non",

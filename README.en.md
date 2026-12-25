@@ -2,7 +2,10 @@
 
 # ReadExtra
 
-A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.3.2.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.3.3.
+
+> [!WARNING]
+> **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues).
 
 **[Web page with pictures and downloads](https://acriz01.github.io/ReadExtra/en.html)**
 
@@ -30,7 +33,7 @@ To update, replace the old program on Windows and Mac, or install the new APK on
 Windows (in PowerShell):
 
 ```powershell
-$v = "0.3.2"
+$v = "0.3.3"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -39,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS (in Terminal):
 
 ```sh
-v=0.3.2
+v=0.3.3
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -54,7 +57,7 @@ npm install
 npm start
 ```
 
-Change `0.3.2` to get another version. For Android, use the APK above.
+Change `0.3.3` to get another version. For Android, use the APK above.
 
 ## How to use it
 
@@ -112,13 +115,42 @@ Press “Translate” while reading and choose “Both languages” or “Transl
 
 ### Backup and sync
 
-Settings → Advanced → Backup and sync. Off by default. It keeps your place, bookmarks, highlights, shelves, favourites, and changed titles and covers. Book files are never uploaded and no book is ever deleted.
+> [!CAUTION]
+> **This is an early version. Backup and sync has not been tested yet, so it is better not to use it for now.**
 
-- **Backup only:** one copy a day, the last 14 are kept.
-- **Sync:** turn it on on each device to go on reading anywhere. The same file is recognised even under another name.
-- **Where:** sign in to Google Drive, or on a computer choose a folder that Google Drive, OneDrive or a similar program keeps in sync, without signing in.
+This keeps a second copy of your **reading records**, so they survive a new computer or a reinstall, and so you can read on several devices in turn. It is off by default, under Settings → Advanced → Backup and sync.
 
-Signing in to Google needs a client ID for ReadExtra first. See [docs/GOOGLE-DRIVE.md](docs/GOOGLE-DRIVE.md) (in Chinese).
+- **Kept:** your place in each book, bookmarks, highlights, shelves, favourites, and the titles, authors and covers you changed.
+- **Not kept:** the book files. To read a book on another device, copy the file there yourself. If it is the same file, your records join up with it, even under another name.
+- No book is ever deleted by this.
+
+**Step 1: choose a mode**
+
+| | Backup only | Sync |
+| --- | --- | --- |
+| Good for | One device, in case it breaks or is reinstalled | Reading on two or more devices in turn |
+| What it does | Saves one copy on each day you open ReadExtra and keeps the last 14 | Brings the records of all devices together, so each one goes on from where you last stopped |
+| What you do | Press “Restore” when needed and choose the day to go back to | Turn it on on every device, then leave it alone |
+
+**Step 2: choose where to keep it**
+
+| | A folder on this computer | Google Drive |
+| --- | --- | --- |
+| Works on | Computers only | Computers and phones |
+| Sign-in | None | Your Google account |
+| Before you start | Choose a folder that Google Drive, OneDrive or a similar program keeps in sync | For now you must first create a client ID, see [docs/GOOGLE-DRIVE.md](docs/GOOGLE-DRIVE.md) (in Chinese) |
+
+For sync, every device must use the same kind of place. One device on a folder and another on Google Drive will not find each other. If you use a folder, choose the same cloud folder on every computer, and let the cloud program finish before you change to another one.
+
+After that it runs by itself. Press “Run now” to save at once.
+
+**Getting your records back on a new computer**
+
+1. Install ReadExtra there and put your books into the book folder.
+2. Open “Backup and sync” and choose the same mode and place as before.
+3. With “Sync”, the records come back by themselves. With “Backup only”, press “Restore” and choose the newest copy marked “Another device”.
+
+If you restored the wrong copy, press “Undo” right away.
 
 ### Keyboard
 

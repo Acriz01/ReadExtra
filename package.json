@@ -1,7 +1,7 @@
 {
   "name": "readextra",
   "productName": "ReadExtra",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "本地電子書閱讀器",
   "author": "Acriz Lu",
   "private": true,
@@ -18,7 +18,7 @@
     "site": "node scripts/build-site.mjs"
   },
   "devDependencies": {
-    "@electron/packager": "^20.3.2",
+    "@electron/packager": "^20.3.3",
     "electron": "45.8.2",
     "esbuild": "^0.25.0",
     "fzstd": "^0.1.1",
