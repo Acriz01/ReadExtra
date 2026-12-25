@@ -4,12 +4,20 @@ import { store } from '../store.js'
 import { platform } from '../platform/index.js'
 import { searchBooks } from '../library/search.js'
 import { baseName, dirName, isInside } from '../library/files.js'
-import { ask, button, h, iconButton, menu, narrow, pushLayer, sheet, toast } from './dom.js'
+import { ask, button, confirmSheet, h, iconButton, menu, narrow, pushLayer, sheet, toast } from './dom.js'
+import { DotField, dotText } from './dots.js'
+import { openHelp } from './help.js'
 import { icon } from './icons.js'
 import { cover } from './cover.js'
 import { addFolders } from './folders.js'
 import { editBook } from './edit-book.js'
 
+// the figures are made of dots where the style is
+const dotted = () => ['glass', 'dots'].includes(store.settings.style)
+const percent = f => `${Math.max(1, Math.min(100, Math.round(f * 100)))}%`
+/** A clear strip over the cover: how far the book has been read. */
+const readBar = f => h('div.read-bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(f * 100), 'aria-label': t('info.progress') },
+    h('i', { style: { width: Math.max(2, f * 100) + '%' } }), dotted() ? dotText(percent(f), true) : h('b', {}, percent(f)))
 const formatSize = bytes => bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 
 export class LibraryView {
@@ -20,8 +28,8 @@ export class LibraryView {
     #resize = new ResizeObserver(() => this.#measure())
     #drawer = null
 
-    constructor({ openBook, openSettings, openSource, sources, commands, onShown, onRestore }) {
-        Object.assign(this, { openBook, openSettings, openSource, sources, commands, onShown, onRestore })
+    constructor({ openBook, openSettings, openLanguages, openSource, sources, commands, onShown, onRestore }) {
+        Object.assign(this, { openBook, openSettings, openLanguages, openSource, sources, commands, onShown, onRestore })
         this.search = h('input', {
             type: 'search', enterKeyHint: 'search', autocomplete: 'off', spellcheck: false,
             onInput: () => { this.query = this.search.value; this.#scroll.scrollTop = 0; this.render() },
@@ -37,7 +45,8 @@ export class LibraryView {
         this.#canvas = h('div.canvas')
         this.#scroll.append(this.heading, this.#canvas)
         this.pull = h('div.pull', {}, icon('refresh'))
-        this.el = h('div.library', {}, this.nav, h('main', {}, this.bar, h('div.shelf-wrap', {}, this.pull, this.#scroll)))
+        this.field = new DotField()
+        this.el = h('div.library', {}, this.field.el, this.nav, h('main', {}, this.bar, h('div.shelf-wrap', {}, this.pull, this.#scroll)))
         this.#resize.observe(this.#scroll)
         this.#gestures()
         store.addEventListener('books', () => this.render())
@@ -149,6 +158,7 @@ export class LibraryView {
         this.stale = false
         this.#renderNav()
         this.#renderBar()
+        this.showField()
         const first = !store.folders.length
         this.el.classList.toggle('first-run', first)
         if (first) return this.#welcome()
@@ -161,7 +171,7 @@ export class LibraryView {
                 h('span', {}, t(platform.hasAccess() ? 'folder.unreachable' : 'folder.noaccess', { path: store.unreachable.join('、') })),
                 !platform.hasAccess() && button(null, t('access.allow'), () => platform.requestAccess())),
             resume && h('button.resume', { type: 'button', onClick: () => this.openBook(resume) }, cover(resume, true),
-                h('span', {}, h('small', {}, t('resume')), h('strong', {}, resume.t), h('progress', { max: 1, value: store.state(resume.id).f ?? 0 }))),
+                h('span', {}, h('small', {}, t('resume')), h('strong', {}, resume.t), readBar(store.state(resume.id).f ?? 0))),
             h('div.title-row', {}, up && iconButton('back', t('up'), () => this.up()),
                 h('h1', {}, title), h('span.count', {}, count),
                 h('span.gap'), !!books.length && !this.query && button('sort', t('sort.' + (this.route.view === 'reading' ? 'read' : store.settings.sort)), e => this.#sortMenu(e.currentTarget), { className: 'only-narrow sort' }),
@@ -173,6 +183,12 @@ export class LibraryView {
         ].filter(Boolean))
         this.#items = books
         this.#measure(true)
+    }
+    /** Behind the glass: the cover of the book that is being read. */
+    showField() {
+        this.field.on = store.settings.style === 'glass'
+        const book = this.#latest() ?? store.visible.find(book => book.c)
+        this.field.show(book?.c ? platform.coverURL(book.id, book.c) : null)
     }
     #latest() {
         let best = null
@@ -188,7 +204,8 @@ export class LibraryView {
         this.#canvas.style.height = '0'
         const access = platform.hasAccess()
         this.heading.replaceChildren(h('div.welcome', {},
-            h('div.stack', { 'aria-hidden': 'true' }, ['ReadExtra'].map(() => h('i')), h('i'), h('i')),
+            iconButton('globe', t('settings.language'), () => this.openLanguages(), { className: 'icon-btn welcome-language' }),
+            h('div.stack', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
             h('h1', {}, t('welcome.title')), h('p', {}, t(access ? 'welcome.text' : 'welcome.access')),
             access ? button('folder', t('folder.choose'), () => addFolders(), { className: 'primary big' })
                 : button('check', t('access.allow'), () => platform.requestAccess(), { className: 'primary big' }),
@@ -205,11 +222,12 @@ export class LibraryView {
         const books = store.visible
         const { sources } = this
         this.nav.replaceChildren(...[
-            h('div.brand', {}, 'ReadExtra'),
+            h('div.brand', {}, dotted() ? dotText('ReadExtra') : 'ReadExtra'),
             h('div.nav-scroll', {},
-                this.#navItem('reading', t('nav.reading'), { view: 'reading' }, books.filter(b => store.state(b.id).last).length),
-                this.#navItem('all', t('nav.all'), { view: 'all' }, books.length),
-                this.#navItem('heart', t('nav.favourites'), { view: 'favourites' }, books.filter(b => b.fav).length),
+                h('div.nav-group', {},
+                    this.#navItem('reading', t('nav.reading'), { view: 'reading' }, books.filter(b => store.state(b.id).last).length),
+                    this.#navItem('all', t('nav.all'), { view: 'all' }, books.length),
+                    this.#navItem('heart', t('nav.favourites'), { view: 'favourites' }, books.filter(b => b.fav).length)),
                 h('div.nav-group', {}, h('h2', {}, t('nav.shelves')),
                     store.shelves.map(shelf => this.#navItem('shelf', shelf.name, { view: 'shelf', id: shelf.id },
                         books.filter(b => b.sh?.includes(shelf.id)).length, {
@@ -225,7 +243,10 @@ export class LibraryView {
                     this.#navItem('format', t('nav.formats'), { view: 'formats' })),
                 sources().length > 0 && h('div.nav-group', {}, h('h2', {}, t('nav.sources')), sources().map(source =>
                     h('button.nav-item', { type: 'button', onClick: () => { this.closeDrawer(); this.openSource(source) } }, icon('source'), h('span', {}, source.name))))),
-            h('button.nav-item.bottom', { type: 'button', onClick: () => { this.closeDrawer(); this.openSettings() } }, icon('settings'), h('span', {}, t('settings'))),
+            h('div.nav-group.nav-foot', {},
+                h('button.nav-item', { type: 'button', onClick: () => { this.closeDrawer(); this.openSettings() } }, icon('settings'), h('span', {}, t('settings'))),
+                iconButton('help', t('help'), () => { this.closeDrawer(); openHelp() }),
+                iconButton('globe', t('settings.language'), () => { this.closeDrawer(); this.openLanguages() })),
         ])
     }
     #renderBar() {
@@ -241,7 +262,8 @@ export class LibraryView {
                     store.setFavourite(ids, true)
                     this.stopSelecting()
                     toast(t('favourite.added', { n: ids.length }))
-                }, { disabled: !n }))
+                }, { disabled: !n }),
+                store.settings.deleteFiles && button('trash', t('delete'), () => this.deleteFiles([...this.selected]), { disabled: !n }))
             return
         }
         const { settings } = store
@@ -251,7 +273,7 @@ export class LibraryView {
             button('menu', t('menu'), () => this.openDrawer(), { className: 'only-narrow stacked' }),
             h('label.search', {}, icon('search'), this.search,
                 iconButton('x', t('search.clear'), () => { this.clearSearch(); this.search.focus() })),
-            this.sortButton = h('div.only-roomy'), this.viewButton = h('div.only-roomy'), this.refreshButton = h('div.only-roomy'))
+            h('div.pill.only-roomy', {}, this.sortButton = h('div'), this.viewButton = h('div'), this.refreshButton = h('div')))
         this.bar.querySelector('.search').classList.toggle('filled', !!this.query)
         this.sortButton.replaceChildren(button('sort', t('sort.' + settings.sort), e => this.#sortMenu(e.currentTarget)))
         const grid = settings.view === 'grid'
@@ -289,7 +311,9 @@ export class LibraryView {
         const cell = small ? 104 : 148, gap = small ? 14 : 24
         const columns = grid ? Math.max(2, Math.floor((width + gap) / (cell + gap))) : width > 980 ? 2 : 1
         const cellWidth = (width - gap * (columns - 1)) / columns
-        const height = grid ? Math.round(cellWidth * 1.42) + (small ? 62 : 74) : small ? 92 : 96
+        // glass tiles need some air between the rows
+        const air = store.settings.style === 'glass' ? small ? 10 : 18 : 0
+        const height = grid ? Math.round(cellWidth * 1.42) + (small ? 62 : 74) + air : small ? 92 : 96
         if (!redraw && columns === this.#columns && cellWidth === this.#cellWidth) return this.#paint()
         Object.assign(this, { grid })
         this.#columns = columns
@@ -298,6 +322,7 @@ export class LibraryView {
         this.#rowHeight = height
         this.#canvas.className = `canvas ${grid ? 'grid' : 'list'}`
         this.#canvas.style.setProperty('--cover', Math.round(cellWidth * 1.42) + 'px')
+        this.#canvas.style.setProperty('--row', height + 'px')
         this.#canvas.style.height = Math.ceil(this.#items.length / columns) * height + 'px'
         this.#canvas.replaceChildren()
         this.#cells.clear()
@@ -350,11 +375,11 @@ export class LibraryView {
                 e.dataTransfer.setData('text/plain', book.t)
             },
             onDragend: () => { this.#dragging = null },
-        }, h('div.cover-box', {}, cover(book, !this.grid), this.grid && started && h('progress.on-cover', { max: 1, value: f }), book.fav && h('span.fav', { title: t('nav.favourites') }, icon('heart')),
+        }, h('div.cover-box', {}, cover(book, !this.grid), this.grid && started && readBar(f), book.fav && h('span.fav', { title: t('nav.favourites') }, icon('heart')),
             this.selected && h('span.pick', {}, chosen && icon('check'))),
         h('div.about', {}, h('strong', {}, book.t), h('span.author', {}, book.a || (this.grid ? '' : t('author.unknown'))),
             h('span.facts', {}, h('b', {}, book.f), !this.grid && h('span', {}, formatSize(book.s)),
-                started && h('progress', { max: 1, value: f, title: `${Math.round(f * 100)}%` }), started && h('span', {}, `${Math.round(f * 100)}%`))),
+                !this.grid && started && readBar(f))),
         iconButton('more', t('book.menu', { title: book.t }), e => this.bookMenu(book, e.currentTarget), { className: 'icon-btn more' }))
         const column = i % this.#columns
         Object.assign(el.style, {
@@ -412,8 +437,29 @@ export class LibraryView {
             platform.showInFolder && { icon: 'folder', label: t(platform.os === 'mac' ? 'book.finder' : 'book.explorer'), run: () => platform.showInFolder(book.p) },
             { icon: 'edit', label: t('edit'), run: () => this.edit(book) },
             { icon: 'info', label: t('book.info'), run: () => this.info(book) },
+            store.settings.deleteFiles && { icon: 'trash', label: t('delete'), danger: true, run: () => this.deleteFiles([book.id]) },
             ...(commands().length ? [null, ...commands().map(c => ({ icon: 'plugin', label: c.title, run: () => c.run(book) }))] : []),
         ], at, book.t)
+    }
+    /** Really deletes files. Only there after somebody turned it on, and it always asks. */
+    async deleteFiles(ids) {
+        const books = ids.map(id => store.get(id)).filter(Boolean)
+        if (!books.length) return
+        const n = books.length.toLocaleString()
+        const names = h('ul.file-list', {}, books.slice(0, 6).map(book => h('li', {}, h('strong', {}, book.t), h('small', {}, book.p))),
+            books.length > 6 && h('li', {}, t('delete.more', { n: (books.length - 6).toLocaleString() })))
+        const what = { windows: 'delete.trash.windows', mac: 'delete.trash.mac', linux: 'delete.trash.mac' }[platform.os] ?? 'delete.gone'
+        if (!await confirmSheet(t('delete.ask', { n }), h('div', {}, names, h('p.caution', {}, icon('warn'), h('span', {}, t(what)))), t('delete'), { danger: true })) return
+        let { deleted, failed } = await store.deleteFiles(books.map(book => book.id))
+        // a network drive or a memory card may have no recycle bin
+        const stuck = failed.filter(item => item.reason === 'trash').map(item => item.id)
+        if (stuck.length && await confirmSheet(t('delete.forever'), h('p.caution', {}, icon('warn'), h('span', {}, t('delete.notrash', { n: stuck.length.toLocaleString() }))), t('delete.forever'), { danger: true })) {
+            const again = await store.deleteFiles(stuck, true)
+            deleted += again.deleted
+            failed = [...failed.filter(item => item.reason !== 'trash'), ...again.failed]
+        }
+        this.stopSelecting()
+        toast([deleted && t('delete.done', { n: deleted.toLocaleString() }), failed.length && t('delete.failed', { n: failed.length.toLocaleString() })].filter(Boolean).join(' '))
     }
     edit(book) { editBook(book.id, { onRestore: this.onRestore }) }
     info(book) {

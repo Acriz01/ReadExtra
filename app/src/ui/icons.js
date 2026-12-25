@@ -46,12 +46,21 @@ import translate from 'lucide-static/icons/languages.svg'
 import cloud from 'lucide-static/icons/cloud.svg'
 import image from 'lucide-static/icons/image.svg'
 import history from 'lucide-static/icons/history.svg'
+import globe from 'lucide-static/icons/globe.svg'
+import help from 'lucide-static/icons/circle-help.svg'
+import palette from 'lucide-static/icons/palette.svg'
+import warn from 'lucide-static/icons/triangle-alert.svg'
+import keyboard from 'lucide-static/icons/keyboard.svg'
+import shield from 'lucide-static/icons/shield-check.svg'
+import convert from 'lucide-static/icons/arrow-left-right.svg'
+import moon from 'lucide-static/icons/sun-moon.svg'
 import wrench from 'lucide-static/icons/wrench.svg'
 
 const icons = {
     menu, search, refresh, reading, all, heart, author, folder, format, settings, plus, minus, more, back, toc, bookmark,
     speak, text, full, unfull, play, pause, previous, next, x, check, sort, grid, list, left, right, shelf, plugin,
     timer, info, select, undo, edit, trash, source, download, copy, marker, wrench, translate, cloud, image, history,
+    globe, help, palette, warn, keyboard, shield, convert, moon,
 }
 const parsed = {}
 

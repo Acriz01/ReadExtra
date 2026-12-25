@@ -86,6 +86,95 @@ await check('pictures: a cover keeps its shape and stands in the middle, a click
     assert.equal(await page.locator('.image-view').count(), 0); assert.equal(await page.evaluate(() => readextra.reader.isOpen), true)
     await page.evaluate(() => readextra.reader.close()); rmSync(file); await until(() => !readextra.store.books.some(b => b.t === '圖片書'))
 })
+await check('deleting files: impossible until it is switched on, then it asks and the file is gone', async () => {
+    const add = name => { const file = path.join(root, name); writeFileSync(file, '第一章\n準備刪掉的書。'); return file }
+    const one = add('要刪的書甲.txt'), two = add('要刪的書乙.txt'), three = add('要刪的書丙.txt'), outside = path.join(path.dirname(root), '別處的書.txt')
+    writeFileSync(outside, '不在書庫裡')
+    await until(() => readextra.store.books.filter(b => b.t.startsWith('要刪的書')).length === 3)
+    const menuOf = async t => { await page.evaluate(t => { const b = readextra.store.books.find(b => b.t === t); readextra.library.bookMenu(b, document.querySelector('.search')) }, t); const names = await page.locator('.menu .menu-item').allInnerTexts(); await page.keyboard.press('Escape'); return names.map(n => n.trim()) }
+    assert.ok(!(await menuOf('要刪的書甲')).includes('刪除書檔'))
+    assert.match(await page.evaluate(p => rxDesktop.deleteFiles([p], true).then(() => 'deleted', e => e.message), one), /turned off/)
+    assert.ok(existsSync(one))
+    // switching it on warns first, and saying no leaves it off
+    await page.click('.nav-foot >> text=設定'); await page.click('.sheet >> text=進階')
+    await page.click('.delete-switch .switch'); assert.match(await page.locator('.caution').last().innerText(), /真的刪掉資料夾裡的檔案/)
+    await page.locator('.sheet').last().locator('text=取消').click(); await wait(100)
+    assert.equal(await page.evaluate(() => readextra.store.settings.deleteFiles), false)
+    assert.equal(await page.locator('.delete-switch .switch').getAttribute('aria-checked'), 'false')
+    await page.click('.delete-switch .switch'); await page.click('text=我了解，開啟'); await wait(100)
+    assert.equal(await page.evaluate(() => readextra.store.settings.deleteFiles), true)
+    await page.keyboard.press('Escape'); await wait(100)
+    assert.ok((await menuOf('要刪的書甲')).includes('刪除書檔'))
+    // cancelling keeps the file
+    await page.evaluate(() => { readextra.library.deleteFiles([readextra.store.books.find(b => b.t === '要刪的書甲').id]) }); await wait(100)
+    await page.click('.sheet >> text=取消'); await wait(200); assert.ok(existsSync(one))
+    const confirm = async () => { for (let i = 0; i < 2 && await page.locator('.btn.danger').count(); i++) { await page.locator('.btn.danger').last().click(); await wait(500) } }
+    await page.evaluate(() => { readextra.library.deleteFiles([readextra.store.books.find(b => b.t === '要刪的書甲').id]) }); await wait(100); await confirm()
+    await until(() => !readextra.store.books.some(b => b.t === '要刪的書甲')); assert.ok(!existsSync(one))
+    // several at once, from the bar
+    await page.evaluate(() => readextra.library.go({ view: 'all' }))
+    await page.fill('.search input', '要刪的書'); await wait(100)
+    for (const book of await page.locator('.book').all()) await book.click({ modifiers: ['Control'], position: { x: 30, y: 60 } })
+    await page.click('.bar >> text=刪除書檔'); await wait(100); await confirm(); await until(() => !readextra.store.books.some(b => b.t.startsWith('要刪的書')))
+    assert.ok(!existsSync(two) && !existsSync(three))
+    await page.evaluate(() => readextra.library.clearSearch())
+    // nothing outside the folders, and nothing that is not a book
+    const answer = await page.evaluate(paths => rxDesktop.deleteFiles(paths, true), [outside, path.join(data, 'library/settings.json'), root])
+    assert.deepEqual([answer.deleted.length, answer.failed.map(f => f.reason)], [0, ['refused', 'refused', 'refused']]); assert.ok(existsSync(outside))
+    await page.evaluate(() => { readextra.store.set({ deleteFiles: false }); readextra.store.flush() })
+    assert.match(await page.evaluate(p => rxDesktop.deleteFiles([p], true).then(() => 'deleted', e => e.message), outside), /turned off/)
+})
+await check('a started book shows how far it has been read', async () => {
+    await page.evaluate(() => { const { store } = readextra; store.setState(store.books.find(b => b.t === '雨夜書店').id, { at: 'x', f: .374, last: Date.now() }); readextra.library.go({ view: 'reading' }) })
+    const bar = page.locator('.book', { hasText: '雨夜書店' }).locator('.read-bar')
+    assert.equal(await bar.getAttribute('aria-valuenow'), '37'); assert.equal(await bar.locator('.dot-text').getAttribute('aria-label'), '37%')
+    const { part } = await bar.evaluate(el => ({ part: el.firstChild.getBoundingClientRect().width / el.getBoundingClientRect().width })); assert.ok(Math.abs(part - .374) < .02, String(part))
+    await page.evaluate(() => { const { store } = readextra; store.clearProgress(store.books.find(b => b.t === '雨夜書店').id); readextra.library.go({ view: 'all' }) })
+})
+await check('styles: all can be chosen and are kept; the guide is found by typing', async () => {
+    for (const [name, style] of [['木書櫃', 'wood'], ['牛皮紙', 'kraft'], ['水墨', 'ink'], ['點陣螢幕', 'dots'], ['簡潔', 'plain'], ['Win7 風格', 'win7'], ['Mac 風格', 'mac'], ['液態玻璃', 'glass']]) {
+        await page.click('.nav-foot >> text=設定'); await page.click(`.style-card >> text=${name}`)
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.style), style); assert.equal(await page.evaluate(() => readextra.store.settings.style), style)
+        await page.keyboard.press('Escape')
+        assert.equal(await page.evaluate(() => { const { scrollWidth, clientWidth } = document.querySelector('.shelf'); return scrollWidth - clientWidth }), 0, style)
+        // only the two glass styles bend what lies behind them, and only liquid glass prints dots
+        await wait(80)
+        const { bent, dotted } = await page.evaluate(() => ({ bent: [...document.querySelectorAll('.side, .nav-group')].filter(el => /url\("?#glass-/.test(getComputedStyle(el).backdropFilter)).map(el => el.classList[0]), dotted: [...document.querySelectorAll('canvas')].some(c => c.checkVisibility({ opacityProperty: true })) }))
+        assert.equal(bent.includes('side'), style === 'mac', style); assert.equal(bent.includes('nav-group'), style === 'glass', style)
+        if (style === 'mac' || style === 'win7') assert.equal(dotted, false, style)
+    }
+    assert.ok(await page.evaluate(() => /url\("?#glass-/.test(getComputedStyle(document.querySelector('.nav-group')).backdropFilter)), 'the glass bends')
+    await page.keyboard.press('F1')
+    const find = async q => { await page.fill('.help input', q); await wait(60); return page.locator('.help summary').allInnerTexts() }
+    assert.equal((await find('翻译'))[0], '翻譯外文書'); assert.equal((await find('delete'))[0], '真正刪除書檔'); assert.ok((await find('聽書')).includes('朗讀')); assert.ok((await find('夜間')).includes('更換介面風格'))
+    await find('沒有這種東西'); assert.match(await page.locator('.help').innerText(), /找不到「沒有這種東西」/)
+    await find('刪除書檔'); await page.locator('.help .go').first().click(); await wait(100); assert.equal(await page.locator('.delete-switch').count(), 1)
+    await page.keyboard.press('Escape'); assert.equal(await page.locator('.scrim').count(), 0)
+})
+await check('an open list can be read in every style, light and dark', async () => {
+    const poor = await page.evaluate(() => {
+        const { style, appearance } = readextra.store.settings, poor = []
+        const select = document.body.appendChild(document.createElement('select')), option = select.appendChild(document.createElement('option')); select.className = 'field'
+        const rgb = colour => colour.match(/[\d.]+/g).map(Number)
+        const light = colour => { const [r, g, b] = rgb(colour).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }
+        for (const name of ['glass', 'mac', 'win7', 'plain', 'wood', 'kraft', 'ink', 'dots']) for (const look of ['light', 'dark']) {
+            readextra.look(name, look)
+            const { color, backgroundColor } = getComputedStyle(option), [a, b] = [light(color), light(backgroundColor)].sort((a, b) => b - a)
+            // the system lays a see-through colour on white, whatever stands behind the list
+            const solid = [backgroundColor, getComputedStyle(select).backgroundColor].every(c => (rgb(c)[3] ?? 1) === 1)
+            if (!solid || (a + .05) / (b + .05) < 4.5) poor.push(`${name} ${look} ${color} on ${backgroundColor}`)
+        }
+        select.remove(); readextra.look(style, appearance ?? 'system')
+        return poor
+    })
+    assert.deepEqual(poor, [])
+})
+await check('the globe changes the language from the library', async () => {
+    await page.click('.nav-foot [aria-label=語言]'); await page.click('.sheet >> text=Français'); await wait(100)
+    assert.match(await page.locator('.nav-scroll').innerText(), /Favoris/)
+    await page.click('.nav-foot [aria-label=Langue]'); await page.click('.sheet >> text=繁體中文'); await wait(100)
+    assert.match(await page.locator('.nav-scroll').innerText(), /最愛/)
+})
 await check('a renamed book keeps its progress', async () => {
     await open('霧港舊事')
     await page.keyboard.press('ArrowRight'); await wait(500)
@@ -242,7 +331,8 @@ await check('reading aloud follows the text and turns pages (plugin voice)', asy
     await page.evaluate(() => readextra.reader.viewer.goToFraction(0)); await wait(400)
     const start = await where()
     await page.click('.reader-top >> text=朗讀')
-    await until(f => readextra.reader.viewer.location.fraction > f + 0.05, start.fraction)
+    // how soon the page turns depends on its size, which differs between the styles
+    await page.waitForFunction(f => readextra.reader.viewer.location.fraction > f + 0.05, start.fraction, { timeout: 25000 })
     const { s, i } = await page.evaluate(() => readextra.reader.speech.position)
     assert.ok(s * 1000 + i > 20)
     await page.click('.speech-bar >> text=結束')

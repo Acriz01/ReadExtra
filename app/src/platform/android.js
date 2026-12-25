@@ -74,6 +74,7 @@ export const android = rx && {
         return { ...reply, data }
     },
     download: async options => (await call('download', options)).path,
+    deleteFiles: paths => call('delete-files', { paths }),
     fetchTo: async options => (await call('fetch-to', options)).size,
     writeData: async (name, bytes) => {
         // the bridge only takes text, so big files go over in pieces

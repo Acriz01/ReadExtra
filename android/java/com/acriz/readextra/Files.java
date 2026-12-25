@@ -113,6 +113,14 @@ final class Files {
         return file;
     }
 
+    /** Only a book, and only one that lies inside a folder of the library. */
+    static boolean mayDelete(File file, List<String> folders) throws IOException {
+        File real = file.getCanonicalFile();
+        if (!isBook(real.getName()) || !real.isFile()) return false;
+        for (String folder : folders) if (real.getPath().startsWith(new File(folder).getCanonicalPath() + File.separator)) return true;
+        return false;
+    }
+
     /** Part of a file as a stream, from `start` up to but not including `end`. */
     static InputStream slice(File file, long start, long end) throws IOException {
         final FileInputStream in = new FileInputStream(file);

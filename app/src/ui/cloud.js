@@ -56,7 +56,8 @@ export const openCloud = () => {
         }), h('p.hint', {}, t('cloud.folder.hint')))
 
     const draw = () => {
-        const { mode, where = 'google', done } = cloud.settings
+        // without a Google number of its own, the folder is the way that simply works
+        const { mode, where = canFolder && !cloud.drive.client ? 'folder' : 'google', done } = cloud.settings
         body.replaceChildren(...[
             h('p.hint', {}, t('cloud.about')),
             h('section', {}, choices(t('cloud.mode'), ['off', 'backup', 'sync'].map(value => ({ value, label: t('cloud.' + value) })), mode, value => {

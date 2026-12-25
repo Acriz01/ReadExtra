@@ -11,7 +11,7 @@ const SKIP = new Set(['$recycle.bin', 'system volume information', 'node_modules
 const MIME = {
     html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8',
     css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', png: 'image/png',
-    jpg: 'image/jpeg', wasm: 'application/wasm', bcmap: 'application/octet-stream',
+    jpg: 'image/jpeg', webp: 'image/webp', wasm: 'application/wasm', bcmap: 'application/octet-stream',
 }
 // Nothing may be loaded from the internet and scripts inside books never run.
 const CSP = [
@@ -146,6 +146,29 @@ class Backend {
     stat(file) {
         const stat = fs.statSync(file)
         return { p: file, s: stat.size, m: Math.round(stat.mtimeMs) }
+    }
+
+    /**
+     * Deletes book files, or hands them to `trash`. Only when the switch in the
+     * settings is on, and only books inside the folders of the library.
+     */
+    async deleteFiles(paths, trash) {
+        const read = async name => JSON.parse(await this.load(name) ?? '{}')
+        if ((await read('settings.json')).deleteFiles !== true) throw new Error('deleting files is turned off')
+        const folders = ((await read('library.json')).folders ?? []).map(folder => path.resolve(folder))
+        const deleted = [], failed = []
+        for (const given of paths) {
+            const file = path.resolve(given)
+            const inside = folders.some(folder => { const way = path.relative(folder, file); return way && !way.startsWith('..') && !path.isAbsolute(way) })
+            const stat = await fsp.lstat(file).catch(() => null)
+            if (!inside || !BOOK.test(file) || !stat?.isFile()) { failed.push({ p: given, reason: 'refused' }); continue }
+            try {
+                if (trash) await trash(file)
+                else await fsp.rm(file)
+                deleted.push(given)
+            } catch (error) { failed.push({ p: given, reason: trash ? 'trash' : String(error.message ?? error) }) }
+        }
+        return { deleted, failed }
     }
 
     /** Stores a downloaded book without ever overwriting an existing file. */

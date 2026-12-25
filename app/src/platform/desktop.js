@@ -14,6 +14,7 @@ export const desktop = rx && {
     pickPlugin: rx.pickPlugin,
     watch: rx.watch,
     showInFolder: rx.showInFolder,
+    deleteFiles: rx.deleteFiles,
     openExternal: rx.openExternal,
     fullscreen: rx.fullscreen,
     keepAwake: rx.keepAwake,

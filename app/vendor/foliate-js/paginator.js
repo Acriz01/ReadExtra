@@ -286,6 +286,8 @@ class View {
         if (!layout) return
         this.#column = layout.flow !== 'scrolled'
         this.#layout = layout
+        // ReadExtra: the window may change its size before the chapter is there
+        if (!this.document?.body) return
         if (this.#column) this.columnize(layout)
         else this.scrolled(layout)
     }

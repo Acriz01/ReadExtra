@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('rxDesktop', {
     pickPlugin: title => ipcRenderer.invoke('pick-plugin', title),
     watch: folders => ipcRenderer.invoke('watch', folders),
     showInFolder: path => ipcRenderer.invoke('show-in-folder', path),
+    deleteFiles: (paths, forever) => ipcRenderer.invoke('delete-files', paths, forever),
     openExternal: url => ipcRenderer.invoke('open-external', url),
     fullscreen: value => ipcRenderer.invoke('fullscreen', value),
     keepAwake: value => ipcRenderer.invoke('keep-awake', value),

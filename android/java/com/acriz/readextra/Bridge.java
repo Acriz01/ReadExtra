@@ -111,6 +111,7 @@ public final class Bridge {
             case "css": return "text/css";
             case "json": return "application/json";
             case "png": return "image/png";
+            case "webp": return "image/webp";
             case "svg": return "image/svg+xml";
             case "wasm": return "application/wasm";
             default: return "application/octet-stream";
@@ -247,6 +248,7 @@ public final class Bridge {
                     else if (method.equals("download")) download(id, p);
                     else if (method.equals("fetch-to")) fetchTo(id, p);
                     else if (method.equals("sign-in")) signIn(id, p);
+                    else if (method.equals("delete-files")) deleteFiles(id, p);
                     else throw new IOException("unknown call");
                 } catch (Exception e) { fail(id, e); }
             }
@@ -263,6 +265,24 @@ public final class Bridge {
         try (Http.Response response = Http.send(p.optString("method", "GET").toUpperCase(Locale.ROOT), p.getString("url"), headers(p), body)) {
             reply(id, new JSONObject().put("status", response.status).put("headers", new JSONObject(response.headers)).put("blob", keep(Files.bytes(response.body))));
         }
+    }
+    /** Only when the switch in the settings is on, and only books inside the folders of the library. */
+    private void deleteFiles(int id, JSONObject p) throws Exception {
+        if (!new JSONObject(Files.read(place("settings.json"))).optBoolean("deleteFiles")) throw new IOException("deleting files is turned off");
+        JSONArray list = new JSONObject(Files.read(place("library.json"))).getJSONArray("folders");
+        List<String> folders = new ArrayList<>();
+        for (int i = 0; i < list.length(); i++) folders.add(list.getString(i));
+        JSONArray paths = p.getJSONArray("paths"), deleted = new JSONArray(), failed = new JSONArray();
+        for (int i = 0; i < paths.length(); i++) {
+            String path = paths.getString(i);
+            if (Files.mayDelete(new File(path), folders) && new File(path).delete()) deleted.put(path);
+            else failed.put(new JSONObject().put("p", path).put("reason", "refused"));
+        }
+        // other apps and a connected computer should not go on listing them
+        String[] gone = new String[deleted.length()];
+        for (int i = 0; i < gone.length; i++) gone[i] = deleted.getString(i);
+        if (gone.length > 0) android.media.MediaScannerConnection.scanFile(activity, gone, null, null);
+        reply(id, new JSONObject().put("deleted", deleted).put("failed", failed));
     }
     private volatile Loopback signIn;
     private void signIn(int id, JSONObject p) throws Exception {

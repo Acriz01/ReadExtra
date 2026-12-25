@@ -130,6 +130,7 @@ app.whenReady().then(() => {
     })
     ipcMain.handle('watch', (_, folders) => watch(folders))
     ipcMain.handle('show-in-folder', (_, file) => shell.showItemInFolder(file))
+    ipcMain.handle('delete-files', (_, paths, forever) => backend.deleteFiles(paths, forever ? null : file => shell.trashItem(file)))
     ipcMain.handle('open-external', (_, url) => { if (isWeb(url)) return shell.openExternal(url) })
     ipcMain.handle('fullscreen', (_, value) => win.setFullScreen(value))
     ipcMain.handle('set-dark', (_, value) => { nativeTheme.themeSource = value })

@@ -7,7 +7,7 @@ import { isInside } from './library/files.js'
 const phone = platform.kind === 'android'
 
 export const DEFAULTS = {
-    language: 'auto', appearance: 'auto', view: phone ? 'list' : 'grid', sort: 'added',
+    language: 'auto', appearance: 'auto', style: 'glass', deleteFiles: false, view: phone ? 'list' : 'grid', sort: 'added',
     reader: {
         fontSize: phone ? 19 : 20, lineHeight: 1.8, margin: 'normal', font: 'book', theme: 'white',
         pages: 'auto', pdfPages: 'auto', convert: 'none',
@@ -112,6 +112,16 @@ class Store extends EventTarget {
         this.#save('library')
         this.#save('states')
         this.#emit('books')
+    }
+
+    /** Deletes the files themselves, after the shell has made sure that this is allowed. */
+    async deleteFiles(ids, forever = false) {
+        const books = ids.map(id => this.get(id)).filter(Boolean)
+        this.flush()
+        const { deleted, failed } = await platform.deleteFiles(books.map(book => book.p), forever)
+        const gone = new Set(deleted)
+        this.#drop(books.filter(book => gone.has(book.p)))
+        return { deleted: deleted.length, failed: failed.map(({ p, reason }) => ({ id: books.find(book => book.p === p)?.id, reason })) }
     }
 
     /** Brings the library in line with the folders. Never asks anything. */

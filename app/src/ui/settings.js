@@ -9,47 +9,103 @@ import { icon } from './icons.js'
 import { folderSettings } from './folders.js'
 import { packSettings } from './translate.js'
 import { openCloud } from './cloud.js'
+import { setGlass } from './glass.js'
+import { openHelp } from './help.js'
+
+export const STYLES = ['glass', 'mac', 'win7', 'plain', 'wood', 'kraft', 'ink', 'dots']
 
 export const applyAppearance = () => {
-    const { appearance } = store.settings
+    const { appearance, style } = store.settings
+    const root = document.documentElement
     const dark = appearance === 'dark' || appearance === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    root.dataset.theme = dark ? 'dark' : 'light'
+    root.dataset.style = STYLES.includes(style) ? style : 'glass'
+    setGlass(platform.kind === 'android' ? null : { glass: 'thin', mac: 'thick' }[root.dataset.style])
     platform.setDark(appearance === 'auto' ? 'system' : appearance)
     platform.setBars(dark)
 }
 
-export const openSettings = ({ version, onLanguage }) => {
+const languageOptions = () => [{ code: 'auto', name: t('appearance.auto') }, ...listLanguages()]
+/** The globe: one press away from everywhere, for people who cannot read the present language. */
+export const openLanguages = onLanguage => {
+    const list = h('div.menu-list')
+    const draw = () => list.replaceChildren(...languageOptions().map(({ code, name }) => h('button.menu-item', {
+        type: 'button', role: 'menuitemradio', 'aria-checked': String(store.settings.language === code), lang: code === 'auto' ? null : code,
+        onClick: () => { store.set({ language: code }); setLanguage(code); onLanguage(); dialog.close() },
+    }, h('i.icon'), h('span', {}, name), store.settings.language === code && icon('check', 'tick'))))
+    draw()
+    const dialog = sheet(h('span.with-icon', {}, icon('globe'), t('settings.language')), list)
+}
+
+/** Every style is shown as a small picture of itself. */
+const stylePicker = onPick => {
+    const group = h('div.styles', { role: 'radiogroup', 'aria-label': t('settings.style') })
+    const draw = () => group.replaceChildren(...STYLES.map(style => h('button.style-card', {
+        type: 'button', role: 'radio', 'aria-checked': String(document.documentElement.dataset.style === style),
+        onClick: () => { store.set({ style }); applyAppearance(); draw(); onPick() },
+    }, h('span', { className: `style-view view-${style}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('b')), h('span', {}, t('style.' + style)))))
+    draw()
+    return group
+}
+
+export const openSettings = ({ version, onLanguage, onLook }) => {
     let dialog
-    const body = h('div.settings')
+    const body = h('div.settings.cards')
+    const head = (name, key) => h('h3', {}, icon(name), t(key))
     const draw = () => body.replaceChildren(
-        h('section', {}, h('h3', {}, t('settings.folders')), folderSettings(), h('p.hint', {}, t('settings.folders.hint'))),
-        h('section', {}, h('h3', {}, t('settings.look')),
+        h('section', {}, head('folder', 'settings.folders'), folderSettings(), h('p.hint', {}, t('settings.folders.hint'))),
+        h('section', {}, head('palette', 'settings.style'), stylePicker(onLook),
             choices(t('settings.theme'), ['auto', 'light', 'dark'].map(value => ({ value, label: t('appearance.' + value) })), store.settings.appearance, appearance => {
                 store.set({ appearance })
                 applyAppearance()
-            }),
-            choices(t('settings.language'), [{ value: 'auto', label: t('appearance.auto') }, ...listLanguages().map(({ code, name }) => ({ value: code, label: name }))], store.settings.language, language => {
+                onLook()
+            })),
+        h('section', {}, head('globe', 'settings.language'),
+            choices(null, languageOptions().map(({ code, name }) => ({ value: code, label: name })), store.settings.language, language => {
                 store.set({ language })
                 setLanguage(language)
                 onLanguage()
                 dialog.panel.querySelector('h2').textContent = t('settings')
                 draw()
             })),
+        h('section', {}, h('button.menu-item.link', { type: 'button', onClick: () => { dialog.close(); openHelp() } }, icon('help'), h('span', {}, t('help')), icon('right'))),
         h('section', {}, h('button.menu-item.link', { type: 'button', onClick: () => { dialog.close(); openAdvanced() } }, icon('wrench'), h('span', {}, t('settings.advanced')), icon('right'))),
         h('p.hint.version', {}, `ReadExtra ${version}`))
     draw()
-    dialog = sheet(t('settings'), body)
+    dialog = sheet(t('settings'), body, { wide: true })
 }
 
-const openAdvanced = () => {
-    const row = (name, label, hint, open) => h('button.menu-item.link.tall', { type: 'button', onClick: open }, icon(name), h('span', {}, label, h('small', {}, hint)), icon('right'))
-    sheet(t('settings.advanced'), h('div.settings.links', {},
-        row('translate', t('translate.packs'), t('translate.packs.about'), () => sheet(t('translate.packs'), h('div.settings', {}, h('p.hint', {}, t('translate.packs.hint')), packSettings()))),
+/** Off unless somebody turns it on, and turning it on says plainly what it means. */
+const deleteSwitch = () => {
+    const el = h('section.delete-switch')
+    const draw = () => {
+        const on = store.settings.deleteFiles === true
+        el.classList.toggle('on', on)
+        el.replaceChildren(h('h3', {}, icon('trash'), t('delete.allow')), toggle(t(on ? 'delete.on' : 'delete.off'), on, async want => {
+            if (want) {
+                const more = { windows: 'delete.trash.windows', mac: 'delete.trash.mac', linux: 'delete.trash.mac' }[platform.os] ?? 'delete.gone'
+                want = await confirmSheet(t('delete.warn.title'), h('div', {}, h('p.caution', {}, icon('warn'), h('span', {}, t('delete.warn'))), h('p.hint', {}, t(more)), h('p.hint', {}, t('delete.warn.ask'))), t('delete.warn.on'), { danger: true })
+            }
+            store.set({ deleteFiles: want })
+            store.flush()
+            draw()
+        }), h('p.hint', {}, t('delete.allow.hint')))
+    }
+    draw()
+    return el
+}
+
+export const openAdvanced = () => {
+    const row = (name, label, hint, open) => h('section', {}, h('button.menu-item.link.tall', { type: 'button', onClick: open }, icon(name), h('span', {}, label, h('small', {}, hint)), icon('right')))
+    sheet(t('settings.advanced'), h('div.settings.links.cards', {},
+        row('translate', t('translate.packs'), t('translate.packs.about'), openPacks),
         row('cloud', t('cloud'), t('cloud.short'), openCloud),
-        row('plugin', t('plugin'), t('plugin.short'), openPlugins)))
+        row('plugin', t('plugin'), t('plugin.short'), openPlugins),
+        deleteSwitch()))
 }
+export const openPacks = () => sheet(t('translate.packs'), h('div.settings', {}, h('p.hint', {}, t('translate.packs.hint')), packSettings()))
 
-const openPlugins = () => {
+export const openPlugins = () => {
     const list = h('div.plugin-list')
     const draw = () => list.replaceChildren(...[...plugins.installed.map(entry => {
         const { manifest, enabled } = entry

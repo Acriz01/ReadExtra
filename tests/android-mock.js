@@ -21,6 +21,7 @@
             const p = JSON.parse(json)
             try {
                 if (method === 'fetch-to') return tell('reply', { id, size: await rx.fetchTo(p) })
+                if (method === 'delete-files') return tell('reply', { id, ...await rx.deleteFiles(p.paths, true) })
                 if (method === 'request') { const { data, ...rest } = await rx.request({ ...p, body: p.body ? Uint8Array.from(atob(p.body), c => c.charCodeAt(0)) : undefined }); (globalThis.rxBlobs ??= {})[id] = data; return tell('reply', { id, ...rest, blob: id }) }
             } catch (e) { return tell('reply', { id, error: e.message }) }
             tell('reply', { id, error: 'not here' })

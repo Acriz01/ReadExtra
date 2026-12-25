@@ -54,7 +54,7 @@ export const sheet = (title, content, { wide, onClose, footer } = {}) => {
         onClose?.()
         before?.focus?.({ preventScroll: true })
     }
-    const panel = h('div.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1, className: `sheet${wide ? ' wide' : ''}` },
+    const panel = h('div.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title.textContent ?? title, tabIndex: -1, className: `sheet${wide ? ' wide' : ''}` },
         h('header', {}, h('h2', {}, title), iconButton('x', t('close'), () => close())),
         h('div.sheet-body', {}, content), footer && h('footer', {}, footer))
     const root = h('div.scrim', { onClick: e => { if (e.target === root) close() } }, panel)
@@ -77,12 +77,12 @@ export const ask = (title, { value = '', placeholder = '', action = t('ok'), typ
             h('button.btn.primary', { type: 'submit' }, action)))
     const dialog = sheet(title, form, { onClose: () => { if (!done) resolve(null) } })
 })
-export const confirmSheet = (title, text, action) => new Promise(resolve => {
+export const confirmSheet = (title, text, action, { danger } = {}) => new Promise(resolve => {
     let done = false
     const finish = result => { done = true; dialog.close(); resolve(result) }
     const dialog = sheet(title, h('div', {}, text, h('div.actions', {},
         h('button.btn', { type: 'button', onClick: () => finish(false) }, t('cancel')),
-        h('button.btn.primary', { type: 'button', onClick: () => finish(true) }, action))),
+        h('button.btn', { type: 'button', className: `btn primary${danger ? ' danger' : ''}`, onClick: () => finish(true) }, action))),
     { onClose: () => { if (!done) resolve(false) } })
 })
 
@@ -90,7 +90,7 @@ export const confirmSheet = (title, text, action) => new Promise(resolve => {
 export const menu = (items, at, title) => {
     items = items.filter(item => item !== false && item !== undefined)
     const row = item => item === null ? h('hr') : h('button.menu-item', {
-        type: 'button', role: item.checked === undefined ? 'menuitem' : 'menuitemradio',
+        type: 'button', className: `menu-item${item.danger ? ' danger' : ''}`, role: item.checked === undefined ? 'menuitem' : 'menuitemradio',
         'aria-checked': item.checked === undefined ? null : String(item.checked),
         onClick: () => { close(); item.run() },
     }, item.icon ? icon(item.icon) : h('i.icon'), h('span', {}, item.label), item.checked && icon('check', 'tick'))
@@ -136,7 +136,7 @@ export const choices = (label, options, value, onPick) => {
         onClick: () => { draw(v); onPick(v) },
     }, text)))
     draw(value)
-    return h('div.setting', {}, h('span.setting-label', {}, label), group)
+    return h('div.setting', {}, label && h('span.setting-label', {}, label), group)
 }
 export const stepper = (label, { value, min, max, step, format = v => v, onChange }) => {
     const out = h('output', {}, format(value))

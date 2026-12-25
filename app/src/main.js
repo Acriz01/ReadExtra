@@ -10,7 +10,8 @@ import { openCloud, cloudError } from './ui/cloud.js'
 import { closeTopLayer, copyText, h, sheet, toast } from './ui/dom.js'
 import { LibraryView } from './ui/library.js'
 import { Reader } from './ui/reader.js'
-import { applyAppearance, openSettings } from './ui/settings.js'
+import { applyAppearance, openAdvanced, openLanguages, openPacks, openPlugins, openSettings } from './ui/settings.js'
+import { help, openHelp } from './ui/help.js'
 import { openSource } from './ui/source.js'
 import { addFolders } from './ui/folders.js'
 import version from '../../package.json'
@@ -26,11 +27,11 @@ const start = async () => {
     await store.init()
     setLanguage(store.settings.language)
     applyAppearance()
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance)
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyAppearance(); library.field.redraw() })
 
     let last = 0
     const reader = new Reader({ onClose: () => {
-        library.hidden = false
+        library.hidden = library.field.resting = false
         library.el.classList.remove('behind')
         library.render()
         // books may have come or gone while reading
@@ -38,15 +39,18 @@ const start = async () => {
         cloud.soon()
     } })
     const openBook = (book, options) => {
-        library.hidden = true
+        library.hidden = library.field.resting = true
         library.el.classList.add('behind')
         reader.open(book, options)
     }
     const indexer = new Indexer(store, () => reader.isOpen)
     const localise = () => { library.localise(); reader.localise() }
+    const look = () => { library.render(); library.field.redraw() }
+    const settings = () => openSettings({ version: version.version, onLanguage: localise, onLook: look })
+    Object.assign(help.places, { settings, advanced: openAdvanced, packs: openPacks, cloud: openCloud, plugins: openPlugins, languages: () => openLanguages(localise) })
     const library = new LibraryView({
         openBook, openSource: source => openSource(source, openBook),
-        openSettings: () => openSettings({ version: version.version, onLanguage: localise }),
+        openSettings: () => settings(), openLanguages: () => openLanguages(localise),
         sources: () => plugins.sources(), commands: () => plugins.commands(),
         onShown: ids => indexer.prioritise(ids), onRestore: () => indexer.start(),
     })
@@ -127,13 +131,14 @@ const start = async () => {
     })
     addEventListener('keydown', e => {
         if (e.key === 'Escape' && !e.defaultPrevented && (closeTopLayer() || !reader.isOpen && library.up())) e.preventDefault()
+        if (e.key === 'F1') { e.preventDefault(); if (!document.querySelector('.help')) openHelp() }
         if (reader.isOpen || document.querySelector('.scrim')) return
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); library.focusSearch() }
         if (e.key === 'F5' || (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') { e.preventDefault(); library.refresh() }
     }, true)
     addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, .textLayer')) e.preventDefault() })
     platform.ready()
-    globalThis.readextra = { store, reader, library, plugins, packs, cloud }
+    globalThis.readextra = { store, reader, library, plugins, packs, cloud, look: (style, appearance = store.settings.appearance) => { store.set({ style, appearance }); applyAppearance(); look() } }
 }
 
 start().catch(error => {

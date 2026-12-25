@@ -2,7 +2,11 @@
 
 # ReadExtra
 
-本地電子書閱讀器，支援 Windows、macOS（M 系列晶片）和 Android。目前版本 0.2.1，尚未公開。
+免費的本地電子書閱讀器，支援 Windows、macOS（M 系列晶片）和 Android。目前版本 0.3.2。
+
+**[介紹與下載網頁](https://acriz01.github.io/ReadExtra/)**
+
+![ReadExtra 的書庫](docs/assets/zh-Hant-glass.webp)
 
 ## 下載與安裝
 
@@ -21,13 +25,46 @@
 
 更新時，Windows 和 Mac 用新版取代舊的程式，Android 直接安裝新的 APK。書庫、閱讀進度和設定都會保留。
 
+### 用指令下載
+
+Windows（在 PowerShell 執行）：
+
+```powershell
+$v = "0.3.2"
+curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
+tar.exe -xf "ReadExtra-$v-win.zip"
+& ".\ReadExtra-$v-win\ReadExtra.exe"
+```
+
+macOS（在終端機執行）：
+
+```sh
+v=0.3.2
+curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
+unzip -q "ReadExtra-$v-mac.zip"
+open "ReadExtra-$v-mac/ReadExtra.app"
+```
+
+下載原始碼並執行，需要 [Node.js](https://nodejs.org) 22 以上：
+
+```sh
+git clone https://github.com/Acriz01/ReadExtra.git
+cd ReadExtra
+npm install
+npm start
+```
+
+把 `0.3.2` 換成想要的版本號，就能下載其他版本。Android 請直接用上面的 APK。
+
 ## 使用方式
 
 1. 開啟後選擇放書的資料夾，只需要選一次。
 2. 之後放進去的書會自動出現，刪掉的書會自動消失。電腦版會自動偵測；手機回到書庫時會自動檢查，也可以把清單往下拉來更新。
 3. 點書就能閱讀。
 
-ReadExtra 只讀取書檔，沒有刪除書檔的功能。唯一會寫入書籍資料夾的情況，是從 NAS 或 Calibre 外掛下載書，檔案會存進書籍資料夾裡的 `ReadExtra` 資料夾。
+ReadExtra 平常只讀取書檔，不會修改或刪除。只有兩個例外，都要你自己打開：[刪除書檔](#刪除書檔)，以及從 NAS 或 Calibre 外掛下載書（檔案會存進書籍資料夾裡的 `ReadExtra` 資料夾）。
+
+忘記怎麼操作時，按側邊下方的問號（電腦也可以按 F1），打字就能查詢每一項功能。
 
 支援格式：EPUB、PDF、TXT、MOBI、AZW3、AZW、PRC、FB2、CBZ。有版權保護（DRM）的書無法開啟。
 
@@ -36,6 +73,14 @@ ReadExtra 只讀取書檔，沒有刪除書檔的功能。唯一會寫入書籍�
 ### 搜尋
 
 打出書名、作者或檔名的任何一部分就能找到，繁體和簡體通用，例如「銀河」會找到《银河漂流指南》。完全沒有結果時，也接受跳著打的字，例如「銀漂指」。
+
+### 閱讀進度
+
+翻開過的書，書封下方會有半透明的進度條和百分比。側邊的「正在閱讀」會列出所有翻開過的書。
+
+### 介面風格
+
+位置：設定 → 介面風格。有液態玻璃、Mac 風格、Win7 風格、簡潔、木書櫃、牛皮紙、水墨和點陣螢幕八種，每種都有淺色和深色。介面語言可以按側邊下方的地球圖示更換。
 
 ### 看圖片
 
@@ -48,6 +93,13 @@ ReadExtra 只讀取書檔，沒有刪除書檔的功能。唯一會寫入書籍�
 ### 編輯書名、作者、書封
 
 按書本旁的「⋮」，選「編輯書名與書封」。修改只存在 ReadExtra 裡，不會動到檔案，隨時可以還原。
+
+### 刪除書檔
+
+想用 ReadExtra 整理資料夾時，到「設定 → 進階」打開「允許刪除書檔」。預設關閉，打開時會先警告。打開之後，書的選單和多選工具列會多出「刪除書檔」，會真的刪掉資料夾裡的檔案，每次都會再確認一次。
+
+- **Windows 和 macOS：** 檔案會先移到資源回收筒或垃圾桶，可以救回來。沒有資源回收筒的位置（例如部分隨身碟和網路硬碟）會另外詢問。
+- **Android：** 直接刪除，無法復原。
 
 ### 翻譯
 
@@ -73,6 +125,7 @@ ReadExtra 只讀取書檔，沒有刪除書檔的功能。唯一會寫入書籍�
 | 按鍵 | 功能 |
 | --- | --- |
 | ← →、空白鍵、PageUp、PageDown、滑鼠滾輪 | 翻頁 |
+| F1 | 打開說明 |
 | Ctrl + F | 搜尋（在書庫找書，在書裡找文字） |
 | Ctrl + 加號、減號 | 放大、縮小文字；PDF 為縮放頁面 |
 | F11 | 全螢幕 |

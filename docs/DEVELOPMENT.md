@@ -15,6 +15,11 @@
 | `app/src/translate` | 翻譯：語言判斷、模組下載、引擎、譯文存檔 |
 | `app/src/cloud` | 備份與同步。`merge.js` 是合併規則，`places.js` 是存放位置 |
 | `app/src/i18n` | 介面文字，八種語言 |
+| `app/src/help` | 內建說明。`topics.js` 是順序，各語言的 `.json` 是內容，`[settings]` 這類方括號會換成按鈕當時的名稱 |
+| `app/src/styles.css`、`looks.css` | 版面與八種介面風格。`styles.css` 就是「簡潔」，`looks.css` 只改材質和顏色 |
+| `app/src/ui/glass.js`、`dots.js` | 液態玻璃與 Mac 風格的邊緣折射、點陣數字與點陣背景 |
+| `app/src/textures` | 木紋、紙張、水墨、Mac 與 Win7 風格的底圖，由程式產生 |
+| `site` | 介紹網頁的文字、樣式和程式 |
 | `app/vendor/bergamot` | Firefox 的翻譯引擎，沒有修改 |
 | `app/vendor/foliate-js` | 排版引擎。修改過的地方標有 `ReadExtra` |
 | `desktop` | Windows 與 macOS 外殼（Electron） |
@@ -35,6 +40,7 @@ npm run pack:win        # 產生 release/ReadExtra-版本-win
 npm run pack:mac        # 產生 release/ReadExtra-版本-mac
 npm run pack:android    # 產生 release/ReadExtra-版本-android.apk（Linux）
 npm run pack:plugins    # 產生 release/plugins（Linux 或 macOS）
+npm run site            # 把 site 寫成 docs 裡的介紹網頁
 ```
 
 - 實機流程測試：`ELECTRON=<electron 執行檔> BOOKS=<測試書資料夾> node tests/e2e.mjs`
@@ -45,11 +51,21 @@ npm run pack:plugins    # 產生 release/plugins（Linux 或 macOS）
 ## 發佈新版本
 
 1. 修改 `package.json` 和三份 README 的版本號，執行 `npm install` 更新 `package-lock.json`。
-2. 執行測試，打包各平台。
+2. 執行測試，打包各平台，再執行 `npm run site` 更新介紹網頁的版本和檔案大小。
 3. 提交並推送原始碼。
 4. 在 GitHub 的 Releases 頁面新增一版，標籤用 `v版本號`，附上三個平台的檔案、`release/plugins` 和 `release/translation-packs` 裡的檔案。
 
 打包好的程式不要提交到倉庫：Windows 和 macOS 的檔案超過 GitHub 單檔 100 MiB 的上限，推送會被拒絕。
+
+## 介紹網頁
+
+網頁在 `docs`：`index.html`（繁體中文）、`zh-Hans.html`、`en.html`，圖片在 `docs/assets`。不要直接改這些檔案，改 `site` 之後執行 `npm run site`。
+
+第一次發佈：倉庫公開後，到 GitHub 的 Settings → Pages，Source 選「Deploy from a branch」，分支選 `main`，資料夾選 `/docs`。網址是 `https://acriz01.github.io/ReadExtra/`。下載按鈕會自動指向 Releases 頁面的最新版本。
+
+## 刪除書檔
+
+設定裡的開關存在 `settings.json` 的 `deleteFiles`。畫面以外，Windows、macOS 的 `desktop/backend.cjs` 和 Android 的 `Bridge.java` 都會自己再檢查一次開關，並且只接受書庫資料夾裡、副檔名是書的檔案。外掛沒有刪除檔案的功能。
 
 ## 連線
 

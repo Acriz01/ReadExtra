@@ -2,7 +2,11 @@
 
 # ReadExtra
 
-An e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.2.1, not public yet.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.3.2.
+
+**[Web page with pictures and downloads](https://acriz01.github.io/ReadExtra/en.html)**
+
+![The library in ReadExtra](docs/assets/en-glass.webp)
 
 ## Download and install
 
@@ -21,13 +25,46 @@ The first time, the system may warn that it does not know the developer, because
 
 To update, replace the old program on Windows and Mac, or install the new APK on Android. Your library, reading positions and settings stay.
 
+### Download from the command line
+
+Windows (in PowerShell):
+
+```powershell
+$v = "0.3.2"
+curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
+tar.exe -xf "ReadExtra-$v-win.zip"
+& ".\ReadExtra-$v-win\ReadExtra.exe"
+```
+
+macOS (in Terminal):
+
+```sh
+v=0.3.2
+curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
+unzip -q "ReadExtra-$v-mac.zip"
+open "ReadExtra-$v-mac/ReadExtra.app"
+```
+
+To run it from the source code you need [Node.js](https://nodejs.org) 22 or later:
+
+```sh
+git clone https://github.com/Acriz01/ReadExtra.git
+cd ReadExtra
+npm install
+npm start
+```
+
+Change `0.3.2` to get another version. For Android, use the APK above.
+
 ## How to use it
 
 1. Choose the folder with your books. You only do this once.
 2. New books show up by themselves and deleted ones disappear. The desktop app notices changes at once. The phone checks whenever you return to the library, or when you pull the list down.
 3. Open a book and read.
 
-ReadExtra only reads your book files and has no way to delete them. The one time it writes to a book folder is when you download a book with the NAS or Calibre plugin. Those files go into a folder named `ReadExtra` inside your book folder.
+ReadExtra normally only reads your book files. It never changes or deletes them. There are two exceptions, and you have to turn on both yourself: [deleting files](#deleting-files), and downloading books with the NAS or Calibre plugin (they go into a folder named `ReadExtra` inside your book folder).
+
+If you forget how something works, press the question mark at the bottom of the side list (or F1 on a computer) and type what you are looking for.
 
 Formats: EPUB, PDF, TXT, MOBI, AZW3, AZW, PRC, FB2, CBZ. Copy-protected (DRM) books cannot be opened.
 
@@ -36,6 +73,14 @@ Interface languages: Traditional Chinese, Simplified Chinese, English, Japanese,
 ### Search
 
 Type any part of a title, author or file name. Traditional and Simplified Chinese find each other. If nothing matches, letters with gaps between them are accepted too.
+
+### Reading progress
+
+Every book you have opened shows a clear bar and a percentage on its cover. “Reading now” at the side lists them all.
+
+### Styles
+
+Settings → Style offers liquid glass, Mac style, Win7 style, plain, wooden bookcase, kraft paper, ink wash and dot matrix, each in light and dark. The globe at the bottom of the side list changes the language.
 
 ### Pictures
 
@@ -48,6 +93,13 @@ Press “New shelf” in the side menu to sort books into science fiction, textb
 ### Changing title, author and cover
 
 Press ⋮ next to a book and choose “Edit title and cover”. The changes are kept inside ReadExtra. The file is not touched, and you can go back at any time.
+
+### Deleting files
+
+To tidy up your folders with ReadExtra, turn on “Allow deleting book files” under Settings → Advanced. It is off by default and warns you first. Once it is on, the menu of a book and the bar for several books offer “Delete file”. This really deletes the file in your folder, and it asks every time.
+
+- **Windows and macOS:** files go to the Recycle Bin or Trash, where you can get them back. Places without one, such as some USB and network drives, are asked about separately.
+- **Android:** files are deleted at once and cannot be brought back.
 
 ### Translation
 
@@ -73,6 +125,7 @@ Signing in to Google needs a client ID for ReadExtra first. See [docs/GOOGLE-DRI
 | Key | Action |
 | --- | --- |
 | ← →, Space, PageUp, PageDown, mouse wheel | Turn pages |
+| F1 | Open the help |
 | Ctrl + F | Search the library, or inside a book |
 | Ctrl + plus, minus | Text size; zoom in PDFs |
 | F11 | Full screen |

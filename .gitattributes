@@ -3,3 +3,5 @@
 *.ico binary
 *.icns binary
 *.wasm binary
+*.webp binary
+*.jpg binary
