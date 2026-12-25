@@ -1,6 +1,6 @@
 // Stands in for Mozilla's servers (translation packs) and for Google (sign-in and Drive).
 // Usage: node tests/mock-server.mjs [port]
-// Packs are optional: records.json in the current folder, in the form of Mozilla's list, with the files it names.
+// Packs are optional: records.json and registry.json in the current folder, in the form of Mozilla's two lists, with the files they name.
 import http from 'node:http'
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -11,8 +11,11 @@ http.createServer(async (req, res) => {
     const url = new URL(req.url, base), p = url.pathname, q = url.searchParams
     const json = (v, s = 200) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)) }
     const body = await read(req)
-    if (p === '/v1/') return json({ capabilities: { attachments: { base_url: base + '/files/' } } })
+    if (p === '/v1/') return json({ capabilities: { attachments: { base_url: base + '/firefox/' } } })
     if (p.endsWith('/translations-models-v2/records')) return json(existsSync('records.json') ? JSON.parse(readFileSync('records.json')) : { data: [] })
+    // like the real server, the one of Firefox refuses programs built on Chromium
+    if (p.startsWith('/firefox/')) return json({}, 406)
+    if (p === '/registry.json') return json(existsSync('registry.json') ? { ...JSON.parse(readFileSync('registry.json')), baseUrl: base + '/files' } : { models: {} })
     if (p.startsWith('/files/')) { const f = p.slice(7); if (!existsSync(f)) return json({}, 404); let b = readFileSync(f); if (drive.damage) { b = Buffer.from(b); b[100] ^= 1 } res.writeHead(200, { 'content-length': b.length }); let i = 0; const step = () => { if (i >= b.length) return res.end(); res.write(b.subarray(i, i += 4e6)); setTimeout(step, drive.slow ?? 5) }; return step() }
     if (p === '/log') return json(drive.log.splice(0))
     if (p === '/set') { Object.assign(drive, JSON.parse(body)); if (drive.revoke) { drive.valid.clear(); drive.refresh.clear(); drive.revoke = false } return json({}) }

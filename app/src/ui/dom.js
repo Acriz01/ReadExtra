@@ -9,7 +9,7 @@ export const h = (tag, props = {}, ...children) => {
     for (const [key, value] of Object.entries(props ?? {})) {
         if (value == null || value === false) continue
         if (key.startsWith('on')) el.addEventListener(key.slice(2).toLowerCase(), value)
-        else if (key === 'style') Object.assign(el.style, value)
+        else if (key === 'style') for (const [name, v] of Object.entries(value)) name.startsWith('--') ? el.style.setProperty(name, v) : el.style[name] = v
         else if (key === 'dataset') Object.assign(el.dataset, value)
         else if (key in el && key !== 'list' && key !== 'role') el[key] = value
         else el.setAttribute(key, value === true ? '' : value)
@@ -67,12 +67,12 @@ export const sheet = (title, content, { wide, onClose, footer } = {}) => {
 }
 
 /** Asks for one line of text; resolves to null when dismissed. */
-export const ask = (title, { value = '', placeholder = '', action = t('ok'), type = 'text', hint } = {}) => new Promise(resolve => {
+export const ask = (title, { value = '', placeholder = '', action = t('ok'), type = 'text', hint, extra } = {}) => new Promise(resolve => {
     let done = false
     const input = h('input.field', { type, value, placeholder, autofocus: true })
     const finish = result => { done = true; dialog.close(); resolve(result) }
     const form = h('form', { onSubmit: e => { e.preventDefault(); if (input.value.trim()) finish(input.value) } },
-        input, hint && h('p.hint', {}, hint),
+        input, hint && h('p.hint', {}, hint), extra,
         h('div.actions', {}, h('button.btn', { type: 'button', onClick: () => finish(null) }, t('cancel')),
             h('button.btn.primary', { type: 'submit' }, action)))
     const dialog = sheet(title, form, { onClose: () => { if (!done) resolve(null) } })

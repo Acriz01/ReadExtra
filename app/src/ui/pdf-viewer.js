@@ -6,7 +6,43 @@ import { findInText } from '../book/find.js'
 import { paragraphsOf } from '../book/paragraphs.js'
 import { detectLanguage } from '../translate/languages.js'
 import { plain } from '../text/normalize.js'
-import { THEMES } from './reflow.js'
+import { themeOf } from './reflow.js'
+import { watchPull } from './pull.js'
+
+// Where the pictures of a page are, as parts of the page, from the corners that
+// PDF.js reports. Stencils are left out: that is how scanned letters are kept.
+const boxesOf = corners => {
+    const boxes = []
+    for (let i = 0; i + 5 < (corners?.length ?? 0); i += 6) {
+        const [x0, y0, x1, y1, x2, y2] = corners.subarray(i, i + 6), x3 = x1 + x2 - x0, y3 = y1 + y2 - y0
+        const clamp = v => Math.max(0, Math.min(1, v))
+        const x = clamp(Math.min(x0, x1, x2, x3)), y = clamp(Math.min(y0, y1, y2, y3))
+        const w = clamp(Math.max(x0, x1, x2, x3)) - x, h = clamp(Math.max(y0, y1, y2, y3)) - y
+        if (w > 0 && h > 0) boxes.push({ x, y, w, h })
+    }
+    return boxes
+}
+/** The part of the page that pictures cover, whether or not they overlap. */
+const coverage = boxes => {
+    const N = 24
+    let hit = 0
+    for (let i = 0; i < N * N; i++) {
+        const x = (i % N + .5) / N, y = (Math.floor(i / N) + .5) / N
+        if (boxes.some(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)) hit++
+    }
+    return hit / N / N
+}
+// drawings on white look right inside a dark page, photos do not
+const isPhoto = (canvas, { x, y, w, h }) => {
+    const small = document.createElement('canvas')
+    small.width = small.height = 24
+    const context = small.getContext('2d', { willReadFrequently: true })
+    context.drawImage(canvas, x * canvas.width, y * canvas.height, w * canvas.width, h * canvas.height, 0, 0, 24, 24)
+    const { data } = context.getImageData(0, 0, 24, 24)
+    let white = 0
+    for (let i = 0; i < data.length; i += 4) if (Math.min(data[i], data[i + 1], data[i + 2]) > 228) white++
+    return white < 24 * 24 * .5
+}
 
 const MAX_PIXELS = 16e6
 const GAP = 12
@@ -17,6 +53,8 @@ export class PdfViewer extends EventTarget {
     canFind = true
     canTranslate = true
     canMark = false
+    canZoom = true
+    rtl = false
     speechSections = 0
     toc = []
     #settings
@@ -39,7 +77,7 @@ export class PdfViewer extends EventTarget {
     }
     #emit(name, detail) { this.dispatchEvent(new CustomEvent(name, { detail })) }
 
-    async open(file, { position, password } = {}) {
+    async open(file, { position, password, rtl, hint } = {}) {
         const { pdfjs, doc, close } = await openPdf(file, password)
         this.#close = close
         this.#pdfjs = pdfjs
@@ -53,11 +91,20 @@ export class PdfViewer extends EventTarget {
         this.#stage.tabIndex = -1
         this.container.append(this.#stage)
         this.#listen()
+        const declared = (await doc.getViewerPreferences().catch(() => null))?.Direction
+        this.rtl = rtl ?? (declared === 'R2L' || !declared && hint !== undefined && await this.#isPictures() && hint)
         this.#page = Math.max(1, Math.min(doc.numPages, Number(String(position ?? '').replace('p', '')) || 1))
         this.apply(this.#settings)
         this.#loadOutline()
         this.#measure().catch(() => {}) // closed in the meantime
     }
+    // a comic or a scan: no words on a page near the middle
+    async #isPictures() {
+        const { items } = await (await this.#doc.getPage(Math.ceil(this.pages / 2))).getTextContent()
+        return items.reduce((sum, { str = '' }) => sum + str.trim().length, 0) < 30
+    }
+    /** From which side the pages follow each other. */
+    setDirection(rtl) { this.rtl = rtl; this.layout() }
     get pages() { return this.#doc.numPages }
     #size(n) { return this.#sizes[n] ?? this.#sizes[1] }
 
@@ -99,7 +146,18 @@ export class PdfViewer extends EventTarget {
     }
 
     // ---- layout
-    get scrolling() { return this.#settings.pages === 'scroll' }
+    get scrolling() { return this.#settings.flow !== 'turn' }
+    get turning() { return !this.scrolling }
+    get #sideways() { return this.#settings.flow === 'horizontal' }
+    get axis() { return this.#sideways ? 'x' : 'y' }
+    // the place and the length of the window, along the way the pages stand
+    get #at() { return this.#sideways ? Math.abs(this.#stage.scrollLeft) : this.#stage.scrollTop }
+    set #at(value) { this.#sideways ? this.#stage.scrollLeft = this.#way * value : this.#stage.scrollTop = value }
+    // -1 when going on in the book means going to the left
+    get #way() { return this.rtl && this.#sideways ? -1 : 1 }
+    get #length() { return this.#sideways ? this.#stage.clientWidth : this.#stage.clientHeight }
+    get atStart() { return this.#page <= 1 }
+    get atEnd() { return this.#shownPages.at(-1) >= this.pages }
     get isDouble() {
         const { pages } = this.#settings
         const { width, height } = this.container.getBoundingClientRect()
@@ -107,15 +165,21 @@ export class PdfViewer extends EventTarget {
     }
     apply(settings) {
         this.#settings = settings
-        const theme = THEMES[settings.theme] ?? THEMES.white
-        this.container.dataset.pdf = theme.dark ? 'dark' : settings.theme === 'white' ? 'plain' : 'tint'
+        const theme = themeOf(settings)
+        const look = theme.dark ? 'dark' : settings.theme === 'white' ? 'plain' : 'tint'
+        this.container.dataset.pdf = settings.pdfColours === 'keep' ? 'plain' : look
+        // comics, photos and scans keep their colours, unless people want everything changed
+        this.container.classList.toggle('keep-pictures', settings.pdfColours !== 'all')
         this.layout()
+        for (const view of this.#views.values()) view.pictures?.()
     }
     resize() { this.layout() }
     layout() {
         if (!this.#doc) return
         this.#stage.replaceChildren()
         this.#stage.classList.toggle('scrolling', this.scrolling)
+        this.#stage.classList.toggle('sideways', this.scrolling && this.#sideways)
+        this.#stage.classList.toggle('rtl', this.rtl)
         if (this.scrolling) {
             this.#forget()
             for (const view of this.#views.values()) view.cancel?.()
@@ -190,32 +254,33 @@ export class PdfViewer extends EventTarget {
     }
     #offsets = []
     #layoutScroll() {
-        // clientWidth leaves out the scroll bar
-        const width = this.#stage.clientWidth
-        const target = Math.floor(Math.min(width, 1000) * this.#zoom)
+        // clientWidth and clientHeight leave out the scroll bar
+        const across = this.#sideways ? this.#stage.clientHeight : this.#stage.clientWidth
+        // side by side the pages are as high as the window, one below the other as wide
+        const target = Math.floor((this.#sideways ? across : Math.min(across, 1000)) * this.#zoom)
         const box = document.createElement('div')
         box.className = 'pdf-column'
-        let top = 0
+        let end = 0
         this.#offsets = [0]
         for (let n = 1; n <= this.pages; n++) {
-            this.#offsets[n] = top
-            top += Math.floor(this.#size(n).h * target / this.#size(n).w) + GAP
+            const { w, h } = this.#size(n)
+            this.#offsets[n] = end
+            end += Math.floor(this.#sideways ? w * target / h : h * target / w) + GAP
         }
-        this.#offsets.push(top)
-        box.style.height = top + 'px'
-        box.style.width = Math.max(width, target) + 'px'
+        this.#offsets.push(end)
+        const width = Math.max(across, target)
+        Object.assign(box.style, this.#sideways ? { width: end + 'px', height: width + 'px' } : { height: end + 'px', width: width + 'px' })
         this.#stage.append(box)
-        this.#column = { box, target, width: Math.max(width, target) }
-        this.#stage.scrollTop = this.#offsets[this.#page] + this.#within * (this.#offsets[this.#page + 1] - this.#offsets[this.#page])
-        this.#stage.scrollLeft = (this.#stage.scrollWidth - width) / 2
+        this.#column = { box, target, width }
+        this.#at = this.#offsets[this.#page] + this.#within * (this.#offsets[this.#page + 1] - this.#offsets[this.#page])
+        this.#stage[this.#sideways ? 'scrollTop' : 'scrollLeft'] = (width - across) / 2
         this.#fillColumn()
     }
     #column
     #within = 0
     #fillColumn() {
         const { box, target, width } = this.#column
-        const { scrollTop, clientHeight } = this.#stage
-        const from = scrollTop - clientHeight, to = scrollTop + clientHeight * 2
+        const from = this.#at - this.#length, to = this.#at + this.#length * 2
         const wanted = new Set()
         for (let n = this.#pageAt(from); n <= this.pages && this.#offsets[n] < to; n++) wanted.add(n)
         for (const el of [...box.children]) {
@@ -226,11 +291,11 @@ export class PdfViewer extends EventTarget {
             el.remove()
         }
         for (const n of wanted) {
-            const scale = target / this.#size(n).w
+            const scale = target / this.#size(n)[this.#sideways ? 'h' : 'w']
             const el = this.#placeholder(n, scale)
             el.style.position = 'absolute'
-            el.style.top = this.#offsets[n] + 'px'
-            el.style.left = (width - target) / 2 + 'px'
+            el.style[this.#sideways ? this.rtl ? 'right' : 'left' : 'top'] = this.#offsets[n] + 'px'
+            el.style[this.#sideways ? 'top' : 'left'] = (width - target) / 2 + 'px'
             box.append(el)
             this.#render(n, scale, el)
         }
@@ -260,12 +325,31 @@ export class PdfViewer extends EventTarget {
             canvas.width = Math.max(1, Math.floor(viewport.width * ratio))
             canvas.height = Math.max(1, Math.floor(viewport.height * ratio))
             view.task = page.render({
-                canvas, viewport, transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0],
+                canvas, viewport, recordImages: true, transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0],
             })
             await view.task.promise
             if (cancelled) return
             el.prepend(canvas)
             el.classList.add('ready')
+            const boxes = boxesOf(page.imageCoordinates ?? view.task.imageCoordinates)
+            el.classList.toggle('picture', coverage(boxes) > .5)
+            // photos among the text: laid over the page as they are, where that is changed
+            view.pictures = () => {
+                view.pictures = null
+                if (this.container.dataset.pdf === 'plain' || el.classList.contains('picture')) return
+                for (const box of boxes) {
+                    if (box.w * box.h < .006 || !isPhoto(canvas, box)) continue
+                    const copy = document.createElement('canvas')
+                    const x = Math.round(box.x * canvas.width), y = Math.round(box.y * canvas.height)
+                    copy.width = Math.max(1, Math.round(box.w * canvas.width))
+                    copy.height = Math.max(1, Math.round(box.h * canvas.height))
+                    copy.className = 'photo'
+                    copy.getContext('2d').drawImage(canvas, x, y, copy.width, copy.height, 0, 0, copy.width, copy.height)
+                    for (const [side, value] of [['left', x / canvas.width], ['top', y / canvas.height], ['width', copy.width / canvas.width], ['height', copy.height / canvas.height]]) copy.style[side] = value * 100 + '%'
+                    canvas.after(copy)
+                }
+            }
+            if (this.container.dataset.pdf !== 'plain') view.pictures()
             const layer = document.createElement('div')
             layer.className = 'textLayer'
             view.layer = new this.#pdfjs.TextLayer({ textContentSource: await page.getTextContent(), container: layer, viewport })
@@ -289,9 +373,8 @@ export class PdfViewer extends EventTarget {
             cancelAnimationFrame(frame)
             frame = requestAnimationFrame(() => {
                 if (!this.scrolling || !this.#doc) return
-                const middle = stage.scrollTop + stage.clientHeight / 3
-                this.#page = this.#pageAt(middle)
-                this.#within = Math.max(0, (stage.scrollTop - this.#offsets[this.#page]) / (this.#offsets[this.#page + 1] - this.#offsets[this.#page]))
+                this.#page = this.#pageAt(this.#at + this.#length / 3)
+                this.#within = Math.max(0, (this.#at - this.#offsets[this.#page]) / (this.#offsets[this.#page + 1] - this.#offsets[this.#page]))
                 this.#fillColumn()
                 this.#report()
             })
@@ -306,7 +389,23 @@ export class PdfViewer extends EventTarget {
                 e.preventDefault()
                 this.zoomBy(Math.exp(-e.deltaY / 300), e.clientX, e.clientY)
             } else if (!this.scrolling && this.#zoom <= 1.01) this.#emit('wheel', e)
+            else if (this.scrolling && this.#sideways && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                // an ordinary wheel only knows up and down
+                e.preventDefault()
+                this.roll(e.deltaY * this.#way, 0)
+            }
         }, { passive: false })
+        // the mouse pulls pages as a finger does; a page larger than the window is moved about
+        const loose = () => this.scrolling || this.#zoom > 1.01
+        watchPull(document, stage, {
+            start: () => { this.halt() },
+            move: (dx, dy) => { if (loose()) { stage.scrollLeft -= dx; stage.scrollTop -= dy } },
+            end: ({ x, y, vx, vy }) => {
+                this.#lastTurn = Date.now()
+                if (loose()) return this.roll(-vx * 260, -vy * 260)
+                if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y)) this.#emit('turn', x < 0 ? 'right' : 'left')
+            },
+        })
         // two fingers zoom, one finger turns the page
         let touch = null
         const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
@@ -339,7 +438,7 @@ export class PdfViewer extends EventTarget {
             const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y
             if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4 && getSelection().isCollapsed) {
                 this.#lastTurn = Date.now()
-                dx < 0 ? this.next() : this.prev()
+                this.#emit('turn', dx < 0 ? 'right' : 'left')
             }
         }, { passive: true })
         stage.addEventListener('dblclick', e => {
@@ -370,7 +469,7 @@ export class PdfViewer extends EventTarget {
         const left = (stage.scrollLeft + cx) * ratio - cx, top = (stage.scrollTop + cy) * ratio - cy
         this.#zoom = next
         this.layout()
-        stage.scrollLeft = left
+        if (!(this.scrolling && this.#sideways && this.rtl)) stage.scrollLeft = left
         stage.scrollTop = top
         this.#emit('zoom', next)
     }
@@ -393,7 +492,7 @@ export class PdfViewer extends EventTarget {
         this.#within = 0
         if (this.scrolling) {
             this.#page = n
-            this.#stage.scrollTop = this.#offsets[n]
+            this.#at = this.#offsets[n]
             this.#fillColumn()
             this.#report()
             return
@@ -405,17 +504,35 @@ export class PdfViewer extends EventTarget {
     goTo(target) { return this.goToPage(Number(String(target).slice(1))) }
     goToFraction(f) { return this.goToPage(Math.round(f * (this.pages - 1)) + 1) }
     next() {
-        if (this.scrolling) return this.#stage.scrollBy({ top: this.#stage.clientHeight * 0.9, behavior: 'smooth' })
+        if (this.scrolling) return this.#stage.scrollBy({ [this.#sideways ? 'left' : 'top']: this.#length * 0.9 * this.#way, behavior: 'smooth' })
         const last = this.#spreadOf(this.#page).at(-1)
         if (last < this.pages) this.goToPage(last + 1)
     }
     prev() {
-        if (this.scrolling) return this.#stage.scrollBy({ top: -this.#stage.clientHeight * 0.9, behavior: 'smooth' })
+        if (this.scrolling) return this.#stage.scrollBy({ [this.#sideways ? 'left' : 'top']: this.#length * -0.9 * this.#way, behavior: 'smooth' })
         const [first] = this.#spreadOf(this.#page)
         if (first > 1) this.goToPage(first - 1)
     }
-    goLeft() { return this.prev() }
-    goRight() { return this.next() }
+    #rolling = null
+    /** Moves smoothly by pixels. */
+    roll(dx, dy) {
+        if (this.#rolling) { this.#rolling.x += dx; this.#rolling.y += dy; return }
+        const rolling = this.#rolling = { x: dx, y: dy }
+        const step = () => {
+            if (this.#rolling !== rolling || !this.#stage) return
+            const part = v => Math.abs(v) < 2 ? v : v * .24, x = part(rolling.x), y = part(rolling.y)
+            rolling.x -= x
+            rolling.y -= y
+            this.#stage.scrollLeft += x
+            this.#stage.scrollTop += y
+            if (rolling.x || rolling.y) requestAnimationFrame(step)
+            else this.#rolling = null
+        }
+        requestAnimationFrame(step)
+    }
+    halt() { this.#rolling = null }
+    goLeft() { return this.rtl ? this.next() : this.prev() }
+    goRight() { return this.rtl ? this.prev() : this.next() }
     isShown(at) { return (this.scrolling ? [this.#page] : this.#spreadOf(this.#page)).includes(Number(String(at).slice(1))) }
     excerpt() { return '' }
 

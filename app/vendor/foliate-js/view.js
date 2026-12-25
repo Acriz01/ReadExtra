@@ -177,8 +177,10 @@ export class View extends HTMLElement {
 
         this.isFixedLayout = this.book.rendition?.layout === 'pre-paginated'
         if (this.isFixedLayout) {
-            await import('./fixed-layout.js')
-            this.renderer = document.createElement('foliate-fxl')
+            // ReadExtra: comics can also be scrolled, see src/ui/strip.js
+            if (this.book.strip) await import('../../src/ui/strip.js')
+            else await import('./fixed-layout.js')
+            this.renderer = document.createElement(this.book.strip ? 'rx-strip' : 'foliate-fxl')
         } else {
             await import('./paginator.js')
             this.renderer = document.createElement('foliate-paginator')

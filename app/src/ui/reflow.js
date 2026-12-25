@@ -8,6 +8,9 @@ import { findInText } from '../book/find.js'
 import { detectLanguage } from '../translate/languages.js'
 import { SectionTranslation, translateDocument } from '../translate/section.js'
 import { readMetadata } from '../book/open.js'
+import { contrast, inkOn, isColour, isDark } from '../text/colour.js'
+import { isPictureBook, makePage } from '../book/pictures.js'
+import { watchPull } from './pull.js'
 
 export const FONTS = {
     sans: '"Noto Sans TC","Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Microsoft YaHei",sans-serif',
@@ -21,11 +24,24 @@ export const THEMES = {
     dark: { bg: '#262b31', fg: '#c5cad0', link: '#8db7e4', force: true, dark: true },
     black: { bg: '#000000', fg: '#a3a8ae', link: '#7fa6cf', force: true, dark: true },
 }
+/** The colours of the page, with the ones people chose themselves. */
+export const themeOf = ({ theme, ownPaper, ink, ownInk }) => {
+    let look = THEMES[theme] ?? THEMES.white
+    if (theme === 'own' && isColour(ownPaper)) {
+        const dark = isDark(ownPaper)
+        look = { bg: ownPaper, fg: inkOn(ownPaper), link: dark ? '#8db7e4' : '#245c9c', force: true, dark }
+    }
+    const chosen = ink === 'own' ? ownInk : INKS[ink]
+    return isColour(chosen) ? { ...look, fg: chosen, force: true } : look
+}
+export const INKS = { black: '#111111', brown: '#5a3517', blue: '#1b3f73', green: '#1d4d33', grey: '#6b737b', white: '#f2f4f6' }
+/** False when the letters would hardly be seen. */
+export const canRead = reader => { const { bg, fg } = themeOf(reader); return contrast(bg, fg) >= 3 }
 const GAPS = { narrow: 4, normal: 7, wide: 12 }
 const MARK_COLOR = '#f2c230'
 
-const styles = ({ fontSize, lineHeight, font, theme }) => {
-    const { bg, fg, link, force, dark } = THEMES[theme] ?? THEMES.white
+const styles = settings => {
+    const { fontSize, lineHeight, font } = settings, { bg, fg, link, force, dark } = themeOf(settings)
     return [`
     @namespace epub "http://www.idpf.org/2007/ops";
     html { font-size: ${fontSize}px; line-height: ${lineHeight}; }
@@ -72,13 +88,20 @@ export class ReflowViewer extends EventTarget {
     }
     #emit(name, detail) { this.dispatchEvent(new CustomEvent(name, { detail })) }
 
-    async open(book, { position, marks = [], mode = 'off', translation } = {}) {
+    async open(book, { position, marks = [], mode = 'off', translation, rtl, hint } = {}) {
         this.book = book
         this.#mode = mode
         this.#translation = translation
         this.#marks = marks
         this.language = readMetadata(book).language || 'zh'
         this.isComic = book.rendition?.layout === 'pre-paginated'
+        if (!this.isComic && await isPictureBook(book)) {
+            this.isComic = book.pictures = true
+            book.rendition = { ...book.rendition, layout: 'pre-paginated' }
+        }
+        // many comics do not say from which side they are read
+        const { dir } = book, side = rtl ?? (dir === 'rtl' || dir === 'ltr' ? undefined : hint)
+        if (this.isComic && side !== undefined) book.dir = side ? 'rtl' : 'ltr'
         this.canMark = !this.isComic
         this.canTranslate = this.canSpeak = this.canFind = !!book.sections[0]?.createDocument && !this.isComic
         await loadConverter(this.#settings.convert)
@@ -86,14 +109,31 @@ export class ReflowViewer extends EventTarget {
             if (/css|html|xml/.test(detail.type)) detail.data = Promise.resolve(detail.data)
                 .then(data => typeof data === 'string' ? relativeSizes(data) : data)
         })
+        // the contents of a comic archive are only its file names
+        this.toc = this.isComic && !book.sections[0]?.createDocument ? [] : flattenTOC(book.toc)
+        this.container.addEventListener('click', this.#outsideClick)
+        await this.#show(position)
+    }
+    /** The way a comic is shown right now; another one needs another renderer. */
+    get #manner() { return this.isComic ? [this.#settings.flow, this.#settings.pages, this.book.dir].join() : '' }
+    #shownManner = ''
+    async #show(position) {
+        const { book } = this
+        this.rtl = book.dir === 'rtl'
+        this.#shownManner = this.#manner
         if (this.isComic) {
-            const spread = { single: 'none', double: 'both' }[this.#settings.pages]
+            const { flow, pages } = this.#settings
+            book.strip = { vertical: 'y', horizontal: 'x' }[flow] ?? null
+            const spread = { single: 'none', double: 'both' }[pages]
             if (spread) book.rendition.spread = spread
-            else if (book.rendition.spread === 'none') delete book.rendition.spread
+            else delete book.rendition.spread
         }
-        const view = this.#view = document.createElement('foliate-view')
+        const view = document.createElement('foliate-view')
         this.container.append(view)
         await view.open(book)
+        const before = this.#view
+        this.#view = view
+        if (before) { before.close(); before.remove() }
         view.addEventListener('load', e => this.#onLoad(e.detail))
         view.addEventListener('relocate', e => this.#onRelocate(e.detail))
         view.addEventListener('external-link', e => {
@@ -111,20 +151,76 @@ export class ReflowViewer extends EventTarget {
             const mark = this.#marks.find(m => m.at === value)
             if (mark) this.#emit('mark-tap', { mark, rect: this.#rectOf(range) })
         })
-        this.container.addEventListener('click', this.#outsideClick)
-        // the contents of a comic archive are only its file names
-        this.toc = this.isComic && !book.sections[0]?.createDocument ? [] : flattenTOC(book.toc)
+        this.#watchPull(document, view)
         this.apply(this.#settings, true)
+        if (book.strip) view.renderer.landing = this.#landing(position)
         await view.init({ lastLocation: position, showTextStart: false })
     }
-    #outsideClick = e => {
-        if (e.target.closest('foliate-view')) this.#tap(e.clientX, e.clientY)
+    // how far down a page of a strip: "@0:40" is 40 % down, as the standard for places in EPUBs has it
+    #landing(at) { return Number(/@0:([\d.]+)\)$/.exec(at)?.[1] ?? 0) / 100 || 0 }
+    #placed(cfi) {
+        if (!this.book.strip) return cfi
+        const { index, within } = this.#view.renderer.edge
+        cfi = this.#view.getCFI(index)
+        return within > .01 ? cfi.replace(/(![^)]*)?\)$/, `!/4@0:${(within * 100).toFixed(1)})`) : cfi
     }
+    /** From which side a comic is read. */
+    async setDirection(rtl) {
+        this.book.dir = rtl ? 'rtl' : 'ltr'
+        if (this.#manner !== this.#shownManner) await this.#again()
+    }
+    async #again() {
+        await this.#show(this.location?.at)
+        this.#emit('settled')
+    }
+    #outsideClick = e => {
+        if (e.target.closest('foliate-view') && Date.now() - this.#pulled > 120) this.#tap(e.clientX, e.clientY)
+    }
+
+    // ---- pulling pages with the mouse
+    #pulled = 0
+    #watchPull(doc, target) {
+        const renderer = () => this.#view?.renderer
+        // the page follows the pointer, unless the effect or a comic turns it as a whole
+        const follows = () => !this.turning || !this.isComic && !this.#settings.turnEffect
+        watchPull(doc, target, {
+            start: () => { if (!renderer()) return false; renderer().halt?.() },
+            move: (dx, dy) => {
+                if (!follows()) return
+                this.turning ? renderer().scrollBy(-dx, -dy) : renderer().pan(-dx, -dy)
+            },
+            end: ({ x, y, vx, vy, flick }) => {
+                this.#pulled = Date.now()
+                if (!this.turning) return renderer().glide(-vx, -vy)
+                const sideways = Math.abs(x) > Math.abs(y), { width } = this.container.getBoundingClientRect()
+                const way = sideways && Math.abs(x) > 50 && (x < 0 ? 'right' : 'left')
+                // pulled past the middle, the next page is on the screen already
+                if (follows() && !flick && (!way || Math.abs(x) > width * .45)) return renderer().snap(0, 0)
+                if (way) this.#emit('turn', way)
+            },
+        })
+    }
+    get turning() { return this.#settings.flow === 'turn' }
+    /** Scrolls by pixels, smoothly when it is a step of a wheel or a key. */
+    roll(dx, dy) { this.#view?.renderer.roll?.(dx, dy) }
+    pan(dx, dy) { this.#view?.renderer.pan?.(dx, dy) }
+    /** On in the book by so many pixels, whatever direction that is. */
+    onward(by, smooth) {
+        const step = this.#view?.renderer.backwards ? -by : by, along = this.axis === 'x' ? [step, 0] : [0, step]
+        smooth ? this.roll(...along) : this.pan(...along)
+    }
+    get axis() { return this.#view?.renderer.axis ?? 'x' }
+    get atStart() { const { renderer } = this.#view ?? {}; return this.isComic && this.turning ? (this.location?.page ?? 1) <= 1 : !!renderer?.atStart }
+    get atEnd() { const { renderer } = this.#view ?? {}; return this.isComic && this.turning ? (this.location?.last ?? 0) >= (this.location?.pages ?? 1) : !!renderer?.atEnd }
 
     apply(settings, first) {
         this.#settings = settings
         const { renderer } = this.#view
-        if (this.isComic) return renderer.setAttribute('zoom', 'fit-page')
+        if (this.isComic) {
+            this.resize()
+            if (!first && this.#manner !== this.#shownManner) return this.#again()
+            return renderer.setAttribute('zoom', 'fit-page')
+        }
         this.#layout()
         renderer.setStyles(styles(settings))
         if (!first) this.#emit('settled')
@@ -206,13 +302,18 @@ export class ReflowViewer extends EventTarget {
             onProgress(done / total)
         }
     }
-    resize() { if (!this.isComic && this.#view?.renderer) this.#layout() }
+    resize() {
+        if (this.isComic) this.isDouble = this.turning && this.#settings.pages !== 'single' && (this.#settings.pages === 'double' || this.container.clientWidth > this.container.clientHeight)
+        else if (this.#view?.renderer) this.#layout()
+    }
     #layout() {
         const { width, height } = this.container.getBoundingClientRect()
         if (!width || !height) return
-        const { pages, fontSize, margin } = this.#settings
+        const { pages, flow, turnEffect, fontSize, margin } = this.#settings
         const { renderer } = this.#view
-        const scroll = pages === 'scroll'
+        // lines that run downwards move the other way round
+        const along = { vertical: this.#vertical ? 'x' : 'y', horizontal: this.#vertical ? 'y' : 'x' }[flow]
+        const scroll = along === 'y', free = along === 'x'
         const landscape = width > height && width >= 560
         const double = !scroll && !this.#vertical && (pages === 'double' || pages === 'auto' && landscape)
         this.isDouble = double
@@ -228,11 +329,19 @@ export class ReflowViewer extends EventTarget {
         set('max-block-size', this.#vertical ? `${line * 2}px` : '1600px')
         // two columns must always fit two, one column never gets lines too long to read
         set('max-inline-size', `${Math.round(double ? Math.min(line, width * 0.6) : this.#vertical ? height : line)}px`)
+        renderer.toggleAttribute('free', free)
         set('flow', scroll ? 'scrolled' : 'paginated')
-        renderer.toggleAttribute('animated', !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        // the page-turning effect shows its own movement
+        renderer.toggleAttribute('animated', !turnEffect && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     }
 
+    /** Comics that are scrolled can be made wider or narrower. */
+    get canZoom() { return !!this.book?.strip }
+    get zoom() { return this.#view?.renderer.zoom ?? 1 }
+    zoomBy(factor) { if (this.canZoom) this.#view.renderer.zoom *= factor }
+
     #onLoad({ doc, index }) {
+        if (this.book.pictures) makePage(doc)
         const vertical = /^vertical/.test(doc.defaultView.getComputedStyle(doc.body).writingMode)
         if (vertical !== this.#vertical) { this.#vertical = vertical; queueMicrotask(() => this.resize()) }
         const convert = getConverter(this.#settings.convert)
@@ -247,9 +356,14 @@ export class ReflowViewer extends EventTarget {
         this.#sentences.clear()
         this.#translate(doc, index)
 
+        this.#watchPull(doc, doc)
+        // people press on the cover to go on, not to see it larger
+        const isCover = index === this.book.sections.findIndex(section => section.linear !== 'no')
+            && (this.isComic ? matchMedia('(hover: hover)').matches : doc.documentElement.classList.contains('rx-picture'))
         doc.addEventListener('click', e => {
-            if (e.target.closest?.('a[href]') || !doc.getSelection().isCollapsed) return
+            if (e.target.closest?.('a[href]') || !doc.getSelection().isCollapsed || Date.now() - this.#pulled < 120) return
             const { x, y } = this.#outer(doc, e.clientX, e.clientY)
+            if (isCover && e.target.closest?.('img, image, svg') && this.turning) return this.#emit('cover')
             // on a phone the edges still turn pages
             const box = this.container.getBoundingClientRect(), across = (x - box.left) / box.width
             if ((matchMedia('(hover: hover)').matches || across > 0.28 && across < 0.72) && this.#openPicture(e.target)) return
@@ -264,6 +378,8 @@ export class ReflowViewer extends EventTarget {
         })
         const report = () => {
             const selection = doc.getSelection()
+            // the page may have been turned meanwhile
+            if (!selection) return
             const text = selection.toString().trim()
             if (!text || !selection.rangeCount) return this.#emit('selection', null)
             const range = selection.getRangeAt(0)
@@ -329,11 +445,18 @@ export class ReflowViewer extends EventTarget {
         const pages = renderer.pages ? renderer.pages - 2 : 0
         const page = Math.max(1, Math.min(pages, renderer.page))
         this.location = {
-            fraction: fraction ?? 0, at: cfi, tocTarget: tocItem?.href,
+            fraction: fraction ?? 0, at: this.#placed(cfi), tocTarget: tocItem?.href,
             label: this.toc.length ? tocItem?.label?.trim() ?? '' : '',
             page: this.isComic ? (section?.current ?? 0) + 1 : page,
-            pages: this.isComic ? this.book.sections.length : this.#settings.pages === 'scroll' ? 0 : pages,
+            pages: this.isComic ? this.book.sections.length : this.#settings.flow !== 'turn' ? 0 : pages,
             wholeBook: this.isComic,
+        }
+        if (this.isComic) {
+            const { location } = this, shown = renderer.shown.map(i => i + 1)
+            location.page = shown[0]
+            location.last = shown.at(-1)
+            location.pageLabel = shown.join('–')
+            location.fraction = location.last >= location.pages ? 1 : (location.page - 1) / (location.pages - 1)
         }
         this.range = range
         this.#section?.run()
@@ -356,11 +479,15 @@ export class ReflowViewer extends EventTarget {
     prev() { return this.#turn('prev') }
     goLeft() { return this.#turn('goLeft') }
     goRight() { return this.#turn('goRight') }
-    goTo(target) { return this.#view.goTo(target) }
-    goToFraction(fraction) { return this.#view.goToFraction(fraction) }
+    goTo(target) {
+        if (this.book.strip) this.#view.renderer.landing = this.#landing(target)
+        return this.#view.goTo(target)
+    }
+    goToFraction(fraction) { return this.isComic ? this.#view.goTo(Math.round(fraction * (this.book.sections.length - 1))) : this.#view.goToFraction(fraction) }
     isShown(at) {
         try {
             const { index, anchor } = this.#view.resolveNavigation(at)
+            if (this.isComic) return (this.#view.renderer.visible ?? this.#view.renderer.shown).includes(index)
             const [content] = this.#view.renderer.getContents()
             if (content?.index !== index || !this.range) return false
             const range = anchor(content.doc)

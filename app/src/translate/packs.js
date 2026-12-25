@@ -6,10 +6,15 @@ import { findRoute, readCatalogue } from './catalogue.js'
 import { LANGUAGES } from './languages.js'
 
 const SERVER = 'https://firefox.settings.services.mozilla.com/v1'
-const FILES = 'https://firefox-settings-attachments.cdn.mozilla.net/'
+const REGISTRY = 'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json'
 const FRESH = 7 * 86400000
 
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
+/** Files come packed with gzip, or as they are. */
+const unpacked = async data => {
+    const [a, b] = new Uint8Array(data, 0, 2)
+    return a === 0x1f && b === 0x8b ? new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : data
+}
 const sameLanguage = (a, b) => a.split('-')[0] === b.split('-')[0]
 
 class Packs extends EventTarget {
@@ -19,9 +24,22 @@ class Packs extends EventTarget {
     #jobs = new Map()
 
     #ready
-    init() { return this.#ready ??= platform.load('mt-packs.json').catch(() => null).then(list => { this.installed = list ?? [] }) }
+    init() {
+        return this.#ready ??= (async () => {
+            const [own, builtIn] = await Promise.all([platform.load('mt-packs.json').catch(() => null), fetch('/mt/packs/packs.json').then(r => r.ok ? r.json() : [], () => [])])
+            // a pack somebody downloaded comes before the one the app brought along
+            this.installed = [...own ?? [], ...builtIn.map(pack => ({ ...pack, builtIn: true }))]
+        })()
+    }
     #changed() { this.dispatchEvent(new Event('change')) }
-    #save() { platform.save('mt-packs.json', this.installed); this.#changed() }
+    #save() { platform.save('mt-packs.json', this.installed.filter(pack => !pack.builtIn)); this.#changed() }
+    /** The bytes of one file of a pack. */
+    async read(pack, { name }) {
+        if (!pack.builtIn) return platform.readData(name)
+        const response = await fetch('/mt/packs/' + name)
+        if (!response.ok) throw new Error('missing ' + name)
+        return response.arrayBuffer()
+    }
     get #server() { return store.settings.translate.server || SERVER }
 
     async #json(url) {
@@ -32,16 +50,15 @@ class Packs extends EventTarget {
     /** What there is to download. Kept for a week, and used while offline. */
     async catalogue() {
         this.#catalogue ??= await platform.load('mt-catalogue.json').catch(() => null)
-        if (this.#catalogue && Date.now() - this.#catalogue.time < FRESH && this.#catalogue.server === this.#server) return this.#catalogue.packs
+        if (this.#catalogue && Date.now() - this.#catalogue.time < FRESH && this.#catalogue.server === this.#server && this.#catalogue.form === 2) return this.#catalogue.packs
         return this.#loading ??= (async () => {
             try {
-                const { data } = await this.#json(`${this.#server}/buckets/main/collections/translations-models-v2/records`)
-                const about = await this.#json(this.#server + '/').catch(() => null)
-                const packs = readCatalogue(data)
+                const [{ data }, registry] = await Promise.all([this.#json(`${this.#server}/buckets/main/collections/translations-models-v2/records`), this.#json(store.settings.translate.registry || REGISTRY)])
+                const packs = readCatalogue(data, registry)
                 if (!packs.length) throw new Error('empty list')
-                this.#catalogue = { time: Date.now(), server: this.#server, files: about?.capabilities?.attachments?.base_url ?? FILES, packs }
+                this.#catalogue = { time: Date.now(), server: this.#server, files: registry.baseUrl.replace(/\/?$/, '/'), form: 2, packs }
                 platform.save('mt-catalogue.json', this.#catalogue)
-            } catch (error) { if (!this.#catalogue) throw error }
+            } catch (error) { if (this.#catalogue?.form !== 2) throw error }
             finally { this.#loading = null }
             return this.#catalogue.packs
         })()
@@ -79,14 +96,14 @@ class Packs extends EventTarget {
             for (const file of pack.files) {
                 const name = `mt-${file.hash.slice(0, 24)}.bin`
                 saved.push(name)
-                await platform.downloadData(this.#catalogue.files + file.location, name, done => {
-                    job.done = before + done
+                await platform.downloadData(this.#catalogue.files + file.path, name, done => {
+                    job.done = Math.min(pack.size, before + done)
                     this.dispatchEvent(new Event('progress'))
                 })
                 before += file.size
                 // the checksum comes from Mozilla's list; anything else is thrown away
-                if (hex(await crypto.subtle.digest('SHA-256', await platform.readData(name))) !== file.hash) throw new Error('checksum')
-                files.push({ type: file.type, name, zst: file.zst })
+                if (hex(await crypto.subtle.digest('SHA-256', await unpacked(await platform.readData(name)))) !== file.hash) throw new Error('checksum')
+                files.push({ type: file.type, name })
             }
             this.#add({ from: pack.from, to: pack.to, version: pack.version, size: pack.size, files })
         } catch (error) {
@@ -95,10 +112,10 @@ class Packs extends EventTarget {
         } finally { this.#jobs.delete(key); this.#changed() }
     }
     #add(pack) {
-        const old = this.installed.find(p => p.from === pack.from && p.to === pack.to)
+        const old = this.installed.find(p => !p.builtIn && p.from === pack.from && p.to === pack.to)
         const kept = new Set(pack.files.map(file => file.name))
         if (old) for (const { name } of old.files) if (!kept.has(name)) platform.remove(name)
-        this.installed = [...this.installed.filter(p => p !== old), pack]
+        this.installed = [pack, ...this.installed.filter(p => p !== old)]
         this.#save()
     }
     remove(pack) {

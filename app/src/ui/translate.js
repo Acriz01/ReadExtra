@@ -150,9 +150,10 @@ export class ReaderTranslation {
         const { viewer } = this, pdf = viewer.kind === 'pdf'
         if (!viewer.canTranslate) return body.append(h('p.hint', {}, t(pdf ? 'translate.scan' : 'translate.notext')))
         await this.#source()
+        // the book may have been closed meanwhile
+        if (!body.isConnected || !this.translation) return
         const to = targetLanguage()
         this.translation.use(this.from, to)
-        if (!body.isConnected) return
         const codes = packs.languages()
         const again = async () => { await this.setMode(this.wanted ?? this.mode) }
         const obstacle = h('div.obstacle'), state = h('p.hint.state', { role: 'status' })
@@ -181,6 +182,7 @@ export class ReaderTranslation {
             if (pdf) await this.#drawPages(body)
             else body.append(this.#wholeBook())
         }
+        if (!this.translation) return
         if (!pdf || this.mode === 'off') body.append(h('p.hint', {}, t(this.translation.service === 'local' ? 'translate.hint' : 'translate.hint.service')))
     }
 
@@ -296,7 +298,7 @@ export const packSettings = () => {
         const codes = packs.languages()
         box.replaceChildren(
             h('div.pack-list', {}, packs.installed.map(pack => h('div.folder-row', {}, h('span', {}, t('translate.direction', { from: nameOf(pack.from), to: nameOf(pack.to) }), ' ', h('small.inline', {}, megabytes(pack.size))),
-                button(null, t('remove'), () => { packs.remove(pack); draw() })))),
+                pack.builtIn ? h('small.inline', {}, t('translate.builtin')) : button(null, t('remove'), () => { packs.remove(pack); draw() })))),
             h('div.languages', {}, picker(t('translate.from'), codes, from, code => { from = code; offer() }), picker(t('translate.to'), codes, to, code => { to = code; offer() })),
             adding, h('div.actions.left', {}, button('plus', t('plugin.file'), async () => {
                 const file = await platform.pickPlugin(t('translate.packs'))

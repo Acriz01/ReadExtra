@@ -22,6 +22,7 @@ export const TOPICS = [
         { id: 'convert', icon: 'convert' },
         { id: 'pictures', icon: 'image' },
         { id: 'pdf', icon: 'format' },
+        { id: 'comics', icon: 'image' },
     ] },
     { group: 'listen', items: [
         { id: 'translate', icon: 'translate' },

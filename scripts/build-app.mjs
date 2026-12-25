@@ -35,6 +35,12 @@ await build({
     minify: true, legalComments: 'none', banner: { js: await readFile('app/vendor/bergamot/bergamot-translator.js', 'utf8') },
 })
 await cp('app/vendor/bergamot/bergamot-translator.wasm', `${out}/mt/engine.wasm`)
+// the packs that come with the app; without them everything is downloaded when it is needed
+await cp('app/packs', `${out}/mt/packs`, { recursive: true }).catch(async () => {
+    console.warn('no translation packs in app/packs; "npm run packs" fetches them')
+    await mkdir(`${out}/mt/packs`, { recursive: true })
+    await writeFile(`${out}/mt/packs/packs.json`, '[]')
+})
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 await writeFile(`${out}/version.txt`, version)
 console.log(`app/dist ready (${version})`)

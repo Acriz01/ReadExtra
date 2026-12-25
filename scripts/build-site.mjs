@@ -42,7 +42,7 @@ ${LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.code}" href="https://a
 <details class="globe"><summary aria-label="${T.language}">${globe}${LANGUAGES.find(l => l.code === code).name}</summary><ul>${LANGUAGES.map(l => `<li><a href="${l.file}" lang="${l.code}"${l.code === code ? ' aria-current="page"' : ''}>${l.name}</a></li>`).join('')}</ul></details></header></div>
 <main>
 <div class="hero"><h1>${T.h1.map(line => `<span>${line}</span>`).join('')}</h1><p class="lead">${T.lead}</p>
-<div class="get"><a class="btn" id="main" href="${link('win')}">${arrow}${T.get.replace('{os}', 'Windows')}</a><a href="#download">${T.others}</a><span id="ios" hidden>${T.ios}</span></div>
+<div class="get"><a class="btn" id="main" href="${link('win')}">${arrow}${T.get.replace('{os}', 'Windows')}</a><a class="star" href="${REPO}">${icon('<path d="m12 2.6 2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z"/>')}${T.star}<b id="stars" hidden></b></a><a href="#download">${T.others}</a><span id="ios" hidden>${T.ios}</span></div>
 <p class="early"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4m0 4h.01"/></svg><span><b>${T.early[0]}</b>　${T.early[1]} <a href="${REPO}/issues">${T.early[2]}</a></span></p>
 <div class="pick" role="group" aria-label="${T.styles}"><p>${T.styles}</p>${Object.entries(T.style).map(([id, name]) => `<button type="button" data-style="${id}" aria-pressed="${id === 'glass'}"><i class="i-${id}"></i>${name}</button>`).join('')}</div>
 <div class="window"><img id="shot" src="assets/${code}-glass.webp" width="1440" height="900" alt="${esc(T.shot.replace('{style}', T.style.glass))}"></div></div>
@@ -55,7 +55,7 @@ ${LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.code}" href="https://a
 <div class="window"><img src="assets/${code}-translate.webp" width="1440" height="900" loading="lazy" alt="${esc(T.translateShot)}"></div></section>
 
 <section><div class="plain words"><h2>${breaks(T.phone[0])}</h2><p class="lead">${T.phone[1]}</p></div>
-<div class="phones">${['phone', 'phone-wood', 'phone-listen'].map((id, i) => `<img src="assets/${code}-${id}.webp" width="640" height="1346" loading="lazy" alt="${esc(T.phoneShots[i])}">`).join('')}</div></section>
+<div class="phones">${['phone', 'phone-wood', 'phone-listen'].map((id, i) => `<img src="assets/${code}-${id}.webp" width="640" height="1250" loading="lazy" alt="${esc(T.phoneShots[i])}">`).join('')}</div></section>
 
 <section><div class="card"><h2>${T.more}</h2><dl class="facts">${T.facts.map(([name, what]) => `<div><dt>${name}</dt><dd>${what}</dd></div>`).join('')}</dl>
 <div class="formats"><b>${T.formats}</b>${['EPUB', 'PDF', 'TXT', 'MOBI', 'AZW3', 'AZW', 'PRC', 'FB2', 'CBZ'].map(f => `<span>${f}</span>`).join('')}<p class="note">${T.noDrm}</p></div></div></section>

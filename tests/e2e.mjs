@@ -132,7 +132,7 @@ await check('a started book shows how far it has been read', async () => {
     await page.evaluate(() => { const { store } = readextra; store.clearProgress(store.books.find(b => b.t === '雨夜書店').id); readextra.library.go({ view: 'all' }) })
 })
 await check('styles: all can be chosen and are kept; the guide is found by typing', async () => {
-    for (const [name, style] of [['木書櫃', 'wood'], ['牛皮紙', 'kraft'], ['水墨', 'ink'], ['點陣螢幕', 'dots'], ['簡潔', 'plain'], ['Win7 風格', 'win7'], ['Mac 風格', 'mac'], ['液態玻璃', 'glass']]) {
+    for (const [name, style] of [['木書櫃', 'wood'], ['牛皮紙', 'kraft'], ['水墨', 'ink'], ['點陣螢幕', 'dots'], ['簡潔', 'plain'], ['Win7 風格', 'win7'], ['Mac 風格', 'mac'], ['預設', 'glass']]) {
         await page.click('.nav-foot >> text=設定'); await page.click(`.style-card >> text=${name}`)
         assert.equal(await page.evaluate(() => document.documentElement.dataset.style), style); assert.equal(await page.evaluate(() => readextra.store.settings.style), style)
         await page.keyboard.press('Escape')
@@ -197,9 +197,9 @@ await check('an unplugged disk hides the books but keeps the progress', async ()
 })
 await check('search: a few letters, Traditional finds Simplified and back', async () => {
     const search = async q => { await page.fill('.search input', q); await wait(80); return page.locator('.book strong').allInnerTexts() }
-    assert.deepEqual(await search('銀河'), ['银河漂流指南'])
-    assert.deepEqual(await search('漂流'), ['银河漂流指南'])
-    assert.deepEqual(await search('張遠'), ['银河漂流指南'])
+    assert.deepEqual(await search('雲海'), ['云海漫游手册'])
+    assert.deepEqual(await search('漫遊'), ['云海漫游手册'])
+    assert.deepEqual(await search('張遠'), ['云海漫游手册'])
     assert.deepEqual(await search('龍與'), ['龙与少年'])
     assert.deepEqual(await search('三体'), ['三體問題之外'])
     assert.deepEqual(await search('书店'), ['雨夜書店'])
@@ -217,7 +217,10 @@ await check('a file that vanished while the app looked away leaves quietly', asy
     await page.evaluate(() => rxDesktop.watch(readextra.store.folders))
 })
 await check('shelves: create, add several books, rename, delete, undo', async () => {
-    await page.click('text=新增書庫'); await page.fill('.sheet input', '科幻'); await page.keyboard.press('Enter')
+    await page.click('text=新增書庫'); await page.fill('.sheet input', '科幻'); await page.keyboard.press('Enter'); await wait(100)
+    // the new shelf is empty and shows how to fill it
+    assert.equal(await page.locator('.title-row h1').innerText(), '科幻'); assert.equal(await page.locator('.empty .btn.primary').innerText(), '挑選書籍')
+    await page.click('.side >> text=全部書籍')
     await page.click('.book >> nth=0', { modifiers: ['Control'] }); await page.click('.book >> nth=1'); await page.click('.book >> nth=2')
     await page.click('.bar >> text=加入書庫'); await page.click('.sheet .menu-item >> text=科幻'); await page.click('.sheet footer button')
     await page.click('.side >> text=科幻'); await wait(100)
@@ -293,7 +296,7 @@ await check('bookmarks and highlights', async () => {
     await page.keyboard.press('Escape')
 })
 await check('search inside a book ignores the script and offers the way back', async () => {
-    await open('银河漂流指南')
+    await open('云海漫游手册')
     await page.evaluate(() => readextra.reader.viewer.goToFraction(0)); await wait(300)
     const { at } = await where()
     await page.keyboard.press('Control+f'); await page.fill('.panel input', '燈塔'); await page.keyboard.press('Enter')
@@ -310,7 +313,7 @@ await check('search inside a book ignores the script and offers the way back', a
     await page.keyboard.press('Escape')
 })
 await check('converting between scripts keeps the place', async () => {
-    await open('银河漂流指南')
+    await open('云海漫游手册')
     await page.evaluate(() => readextra.reader.viewer.goToFraction(0.4)); await wait(500)
     const before = await where()
     await page.click('.reader-top >> text=版面'); await page.click('.panel >> text=繁體'); await wait(1200)

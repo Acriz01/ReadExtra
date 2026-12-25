@@ -28,7 +28,7 @@ export const mergeBook = (a, b) => {
     for (const kind of ['marks', 'bookmarks']) out[kind] = mergeNotes(a[kind], b[kind], gone, kind)
     return out
 }
-/** Shelves by name: { name: { time, gone } } */
+/** Shelves by name: { name: { time, gone, c: colour } } */
 export const mergeShelves = (a = {}, b = {}) => {
     const out = { ...a }
     for (const [name, shelf] of Object.entries(b)) out[name] = newer(out[name], shelf)
@@ -49,7 +49,7 @@ export const takeSnapshot = ({ books, states, shelves, goneShelves = {} }, keyOf
     const names = new Map(shelves.map(shelf => [shelf.id, shelf.name]))
     const out = { books: {}, shelves: {} }
     for (const [name, time] of Object.entries(goneShelves)) out.shelves[name] = { time, gone: true }
-    for (const { name, u = 1 } of shelves) out.shelves[name] = newer(out.shelves[name], { time: u })
+    for (const { name, c, u = 1 } of shelves) out.shelves[name] = newer(out.shelves[name], { time: u, ...(c && { c }) })
     for (const book of books) {
         const key = keyOf(book)
         if (!key) continue
@@ -78,7 +78,13 @@ export const planChanges = ({ books, states, shelves, goneShelves = {} }, merged
     const list = shelves.map(shelf => ({ ...shelf })), gone = { ...goneShelves }
     const idOf = name => {
         let shelf = list.find(s => s.name === name)
-        if (!shelf) list.push(shelf = { id: newId(), name, u: merged.shelves[name]?.time ?? 1 })
+        const { time = 1, c } = merged.shelves[name] ?? {}
+        if (!shelf) list.push(shelf = { id: newId(), name, ...(c && { c }), u: time })
+        else if (time > (shelf.u ?? 1)) {
+            shelf.u = time
+            if (c) shelf.c = c
+            else delete shelf.c
+        }
         return shelf.id
     }
     for (const [name, shelf] of Object.entries(merged.shelves)) {

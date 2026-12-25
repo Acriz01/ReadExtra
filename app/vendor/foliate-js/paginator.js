@@ -561,7 +561,7 @@ export class Paginator extends HTMLElement {
         this.#observer.observe(this.#container)
         this.#container.addEventListener('scroll', () => this.dispatchEvent(new Event('scroll')))
         this.#container.addEventListener('scroll', debounce(() => {
-            if (this.scrolled) {
+            if (this.scrolled || this.free) {
                 if (this.#justAnchored) this.#justAnchored = false
                 else this.#afterScroll('scroll')
             }
@@ -796,7 +796,66 @@ export class Paginator extends HTMLElement {
     get pages() {
         return Math.round(this.viewSize / this.size)
     }
+    // ---- ReadExtra: moving freely, for mouse, wheel and finger. "free" is a
+    // paginated chapter that does not stop at whole pages.
+    get free() { return this.hasAttribute('free') && !this.scrolled }
+    /** The direction in which this chapter moves: 'x' or 'y'. */
+    get axis() { return this.scrollProp === 'scrollLeft' ? 'x' : 'y' }
+    /** True when going on in the book means going to the left (or up). */
+    get backwards() { return this.#backwards }
+    get #backwards() { return this.scrolled ? this.#vertical : this.#rtl && !this.#vertical }
+    // without the empty pages that stand at both ends of a paginated chapter
+    get #limits() {
+        const { size } = this
+        return this.scrolled ? [0, Math.max(0, this.viewSize - size)] : [size, Math.max(size, (this.pages - 2) * size)]
+    }
+    #push = { sum: 0, at: 0 }
+    #rolling = null
+    /** Moves by pixels. Pushing on at the end of a chapter opens the next one. */
+    pan(dx, dy) {
+        if (!this.#view || this.#locked) return
+        const sign = this.#backwards ? -1 : 1
+        const by = (this.axis === 'x' ? dx : dy) * sign
+        const [min, max] = this.#limits, { start } = this
+        const to = Math.max(min, Math.min(max, start + by))
+        this.#container[this.scrollProp] = to * sign
+        const rest = start + by - to, push = this.#push, now = Date.now()
+        if (Math.abs(rest) < 1) { push.sum = 0; return }
+        if (now - push.at > 1500 || Math.sign(rest) !== Math.sign(push.sum)) push.sum = 0
+        push.sum += rest
+        push.at = now
+        if (Math.abs(push.sum) > 130) this.#leaveChapter(Math.sign(rest))
+    }
+    #leaveChapter(dir) {
+        this.#push.sum = 0
+        cancelAnimationFrame(this.#rolling?.frame)
+        this.#rolling = null
+        const index = this.#adjacentIndex(dir)
+        if (index == null) return
+        this.#locked = true
+        this.#goTo({ index, anchor: dir < 0 ? () => 1 : () => 0 }).then(() => wait(250)).finally(() => { this.#locked = false })
+    }
+    /** Moves smoothly by pixels, e.g. for a step of the mouse wheel. */
+    roll(dx, dy) {
+        const by = this.axis === 'x' ? dx : dy
+        if (this.#rolling) { this.#rolling.rest += by; return }
+        const rolling = this.#rolling = { rest: by }
+        const step = () => {
+            if (this.#rolling !== rolling) return
+            const part = Math.abs(rolling.rest) < 2 ? rolling.rest : rolling.rest * .24
+            rolling.rest -= part
+            this.pan(part, part)
+            if (rolling.rest) rolling.frame = requestAnimationFrame(step)
+            else if (this.#rolling === rolling) this.#rolling = null
+        }
+        rolling.frame = requestAnimationFrame(step)
+    }
+    /** Lets go: goes on for a while with this speed in pixels per millisecond. */
+    glide(vx, vy) { this.roll(vx * 260, vy * 260) }
+    halt() { cancelAnimationFrame(this.#rolling?.frame); this.#rolling = null }
+
     scrollBy(dx, dy) {
+        if (this.free) return this.pan(dx, dy)
         const delta = this.#vertical ? dy : dx
         const element = this.#container
         const { scrollProp } = this
@@ -828,7 +887,10 @@ export class Paginator extends HTMLElement {
     }
     #onTouchStart(e) {
         const touch = e.changedTouches[0]
+        this.halt()
         this.#touchState = {
+            // ReadExtra: a chapter that is at its end already is left by pulling on
+            y0: touch?.screenY, x0: touch?.screenX, edges: this.scrolled && this.#view ? [this.start < 2, this.viewSize - this.end < 2] : null,
             x: touch?.screenX, y: touch?.screenY,
             t: e.timeStamp,
             vx: 0, xy: 0,
@@ -839,6 +901,8 @@ export class Paginator extends HTMLElement {
         if (state.pinched) return
         if (this.#selecting) return // ReadExtra: moving a selection must not move the page
         state.pinched = globalThis.visualViewport.scale > 1
+        state.lx = e.changedTouches[0].screenX
+        state.ly = e.changedTouches[0].screenY
         if (this.scrolled || state.pinched) return
         if (e.touches.length > 1) {
             if (this.#touchScrolled) e.preventDefault()
@@ -862,6 +926,14 @@ export class Paginator extends HTMLElement {
     #onTouchEnd() {
         const moved = this.#touchScrolled
         this.#touchScrolled = false
+        // ReadExtra
+        if (this.scrolled && !this.#selecting && !this.#locked) {
+            const { x, y, x0, y0, edges, lx = x, ly = y } = this.#touchState ?? {}
+            const pulled = (this.axis === 'x' ? x0 - lx : y0 - ly) * (this.#backwards ? -1 : 1)
+            if (edges?.[1] && pulled > 90) this.#leaveChapter(1)
+            else if (edges?.[0] && pulled < -90) this.#leaveChapter(-1)
+        }
+        if (this.free && moved) return this.glide(this.#touchState.vx, this.#touchState.vy)
         if (this.scrolled || this.#selecting && !moved) return
 
         // XXX: Firefox seems to report scale as 1... sometimes...?

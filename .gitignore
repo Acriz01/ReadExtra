@@ -1,5 +1,6 @@
 node_modules/
 app/dist/
+app/packs/
 release/
 
 # never to be published: the key that signs the Android app, and personal sign-in data

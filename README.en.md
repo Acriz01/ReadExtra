@@ -1,8 +1,8 @@
 [繁體中文](README.md) | [简体中文](README.zh-Hans.md) | English
 
-# ReadExtra
+# <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.3.3.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.4.0.
 
 > [!WARNING]
 > **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues).
@@ -33,7 +33,7 @@ To update, replace the old program on Windows and Mac, or install the new APK on
 Windows (in PowerShell):
 
 ```powershell
-$v = "0.3.3"
+$v = "0.4.0"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS (in Terminal):
 
 ```sh
-v=0.3.3
+v=0.4.0
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -54,10 +54,11 @@ To run it from the source code you need [Node.js](https://nodejs.org) 22 or late
 git clone https://github.com/Acriz01/ReadExtra.git
 cd ReadExtra
 npm install
+npm run packs   # the built-in Chinese and English translation, optional
 npm start
 ```
 
-Change `0.3.3` to get another version. For Android, use the APK above.
+Change `0.4.0` to get another version. For Android, use the APK above.
 
 ## How to use it
 
@@ -83,7 +84,31 @@ Every book you have opened shows a clear bar and a percentage on its cover. “R
 
 ### Styles
 
-Settings → Style offers liquid glass, Mac style, Win7 style, plain, wooden bookcase, kraft paper, ink wash and dot matrix, each in light and dark. The globe at the bottom of the side list changes the language.
+Settings → Style offers the standard look (glass cards over a cover printed in dots), Mac style, Win7 style, plain, wooden bookcase, kraft paper, ink wash and dot matrix, each in light and dark. The globe at the bottom of the side list changes the language.
+
+### Turning pages
+
+- **Computer:** press the arrows beside the page, or use the arrow keys, the space bar or the mouse wheel. You can also hold the mouse on an empty spot and drag sideways, or flick quickly over the text.
+- **Phone:** tap the left or right side of the screen, or swipe.
+
+To turn pages with another key, add it under Layout → Keys for turning.
+
+### Layout
+
+Press “Layout” while reading:
+
+- **Text:** size, colour, line spacing, typeface, margins, Chinese script
+- **Background:** five ready colours, or one of your own
+- **Pages:** one or two, and a page-turning effect (off by default)
+- **Turning:** page by page, scroll down, or scroll sideways
+
+### Comics
+
+Opens CBZ files, and EPUBs and PDFs with one picture on each page. To read them as one long strip, choose Layout → Turning → Scroll down. For Japanese comics set the reading direction to right to left. Other volumes in the same folder follow it.
+
+### Colours of PDFs
+
+With a dark or coloured background, pages with text change along with it, while comics, photos and scans keep their colours. Under Layout → PDF page colours you can keep every page as it is, or let all of them follow the background.
 
 ### Pictures
 
@@ -91,7 +116,10 @@ Press a picture in a book to enlarge it. On a computer, zoom with the wheel and 
 
 ### Your own shelves
 
-Press “New shelf” in the side menu to sort books into science fiction, textbooks, papers and so on. A book can be on several shelves. To add many at once, hold Ctrl (⌘ on a Mac) and click, or press and hold on a phone. On a computer you can also drag books onto a shelf.
+Press “New shelf” in the side menu to sort books into science fiction, textbooks, papers and so on. A book can be on several shelves, and each shelf can have a colour.
+
+- **Many books at once:** open the shelf, press “Choose books”, tick them and press “Done”.
+- **From the list:** press “Select” at the top, choose books, then “Add to shelf”. On a computer, Shift takes all books in between, and you can drag books onto a shelf at the side.
 
 ### Changing title, author and cover
 
@@ -108,7 +136,7 @@ To tidy up your folders with ReadExtra, turn on “Allow deleting book files” 
 
 Press “Translate” while reading and choose “Both languages” or “Translation only”. For PDFs the translation appears beside the page. You can also select some text and press “Translate”.
 
-- Each language needs a translation pack the first time (English to Traditional Chinese is about 34 MB). After that it works without internet, and nothing from the book is sent anywhere.
+- Chinese and English are built in and work at once. Other languages need a translation pack the first time (the list shows its size). After that no internet is needed. Nothing from the book is sent anywhere.
 - Finished translations are saved on the device, so a book opens with the same words every time. “Translate the whole book now” does everything in one go. “Translate again” clears the saved translation of that book.
 - The packs are the ones Firefox uses. They are good for following a text; tone and wordplay in novels often suffer. For better results install the `ai-translate` plugin, which uses a language model on your own computer or an online service.
 - Packs are managed under Settings → Advanced → Translation packs. If the download does not work, download a pack (for example `en-to-zh-Hant.zip`) from the [Releases page](https://github.com/Acriz01/ReadExtra/releases) and install it.
@@ -156,10 +184,10 @@ If you restored the wrong copy, press “Undo” right away.
 
 | Key | Action |
 | --- | --- |
-| ← →, Space, PageUp, PageDown, mouse wheel | Turn pages |
+| Arrow keys, Space, PageUp, PageDown, mouse wheel | Turn pages, or move while scrolling |
 | F1 | Open the help |
 | Ctrl + F | Search the library, or inside a book |
-| Ctrl + plus, minus | Text size; zoom in PDFs |
+| Ctrl + plus, minus | Text size; zoom in PDFs and scrolled comics |
 | F11 | Full screen |
 | F5 | Refresh the library |
 | Esc | Close a panel, leave full screen |

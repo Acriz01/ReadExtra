@@ -17,7 +17,7 @@ const check = async (name, run) => {
     try { await run(); passed++; console.log('✓', name) }
     catch (error) { process.exitCode = 1; console.log('✗', name, '\n   ', String(error.stack ?? error).split('\n').slice(0, 7).join('\n    ')) }
 }
-const settings = { language: 'zh-Hant', translate: { server: SERVER + '/v1' }, cloud: { mode: 'off', hosts: { sign: SERVER + '/auth', token: SERVER + '/token', revoke: SERVER + '/revoke', api: SERVER } } }
+const settings = { language: 'zh-Hant', translate: { server: SERVER + '/v1', registry: SERVER + '/registry.json' }, cloud: { mode: 'off', hosts: { sign: SERVER + '/auth', token: SERVER + '/token', revoke: SERVER + '/revoke', api: SERVER } } }
 let { app, page, log, data } = await launch({ folders: [root], settings })
 const wait = ms => page.waitForTimeout(ms)
 const until = (fn, arg, timeout = 9000) => page.waitForFunction(fn, arg, { timeout })
@@ -214,6 +214,41 @@ const signIn = async (app, page) => {
     await app.evaluate(({ shell }) => { shell.openExternal = async url => { await fetch(url) } })
     await page.evaluate(() => { readextra.cloud.drive.account = { id: 'client', secret: 'secret' }; return readextra.cloud.drive.connect('done') })
 }
+// with app/packs present ("npm run packs"); the engine itself is at work here
+await check('Chinese and English are translated without any download', async () => {
+    const list = await page.evaluate(() => fetch('/mt/packs/packs.json').then(r => r.json()))
+    if (!list.length) return console.log('   (no packs in app/packs: skipped)')
+    await fetch(SERVER + '/log')
+    const said = await page.evaluate(async () => {
+        const { packs } = readextra, { translateHere } = readextra
+        const out = { missing: [] }
+        for (const [from, to] of [['en', 'zh-Hant'], ['en', 'zh-Hans'], ['zh-Hant', 'en'], ['zh-Hans', 'en']]) out.missing.push((await packs.missing(from, to)).length)
+        out.trad = (await translateHere(['The library opens at nine and the dragon reads a book.'], { from: 'en', to: 'zh-Hant' }))[0]
+        out.simp = (await translateHere(['The library opens at nine and the dragon reads a book.'], { from: 'en', to: 'zh-Hans' }))[0]
+        out.fromTrad = (await translateHere(['圖書館九點開門。'], { from: 'zh-Hant', to: 'en' }))[0]
+        out.fromSimp = (await translateHere(['图书馆九点开门。'], { from: 'zh-Hans', to: 'en' }))[0]
+        return out
+    })
+    assert.deepEqual(said.missing, [0, 0, 0, 0])
+    assert.match(said.trad, /圖書館/); assert.match(said.simp, /图书馆/); assert.doesNotMatch(said.simp, /[圖書館開點讀龍]/)
+    assert.match(said.fromTrad, /library/i); assert.equal(said.fromTrad, said.fromSimp)
+})
+await check('other languages are downloaded from the place open to everybody, and checked', async () => {
+    if (!(await fetch(SERVER + '/registry.json').then(r => r.json())).models?.['fr-en']) return console.log('   (no packs on the stand-in server: skipped)')
+    await fetch(SERVER + '/set', { method: 'POST', body: JSON.stringify({ damage: true }) })
+    const failed = await page.evaluate(async () => { const [pack] = await readextra.packs.missing('fr', 'zh-Hant'); return readextra.packs.download(pack).then(() => 'ok', e => e.message) })
+    assert.notEqual(failed, 'ok'); await fetch(SERVER + '/set', { method: 'POST', body: JSON.stringify({ damage: false }) })
+    const text = await page.evaluate(async () => {
+        const list = await readextra.packs.missing('fr', 'zh-Hant')
+        if (list.length !== 1) throw new Error('packs: ' + list.length)
+        await readextra.packs.download(list[0])
+        return (await readextra.translateHere(['La bibliothèque ouvre à neuf heures.'], { from: 'fr', to: 'zh-Hant' }))[0]
+    })
+    assert.match(text, /圖書館/)
+    // what the app brought along stays, whatever is removed
+    await page.evaluate(() => { for (const pack of readextra.packs.installed.filter(p => !p.builtIn)) readextra.packs.remove(pack) })
+    assert.ok(await page.evaluate(() => readextra.packs.installed.every(p => p.builtIn)))
+})
 await check('title, author and cover change in the reader, never in the file', async () => {
     await close()
     const file = path.join(root, 'Alice.epub'), before = readFileSync(file)

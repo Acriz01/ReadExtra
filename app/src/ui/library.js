@@ -9,6 +9,7 @@ import { DotField, dotText } from './dots.js'
 import { openHelp } from './help.js'
 import { icon } from './icons.js'
 import { cover } from './cover.js'
+import { colourPicker } from './colour-picker.js'
 import { addFolders } from './folders.js'
 import { editBook } from './edit-book.js'
 
@@ -19,6 +20,30 @@ const percent = f => `${Math.max(1, Math.min(100, Math.round(f * 100)))}%`
 const readBar = f => h('div.read-bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(f * 100), 'aria-label': t('info.progress') },
     h('i', { style: { width: Math.max(2, f * 100) + '%' } }), dotted() ? dotText(percent(f), true) : h('b', {}, percent(f)))
 const formatSize = bytes => bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+
+const LABELS = ['#d64545', '#e0852b', '#d4ac14', '#3f9d5a', '#1f97a3', '#3b7ddd', '#8a5cd0', '#d65a98', '#7b8794']
+const labelled = ({ c }) => c ? { className: 'labelled', style: { '--label': c } } : {}
+/** Colours for a shelf label: some ready ones, none, or one of one's own. */
+const labelColours = (value, onPick) => {
+    const box = h('div.label-colours'), place = h('div.own-colour')
+    let own = value && !LABELS.includes(value) ? value : '#a0703c'
+    const draw = () => box.replaceChildren(
+        h('button.label-colour.none', { type: 'button', 'aria-pressed': String(!value), title: t('colour.none'), 'aria-label': t('colour.none'), onClick: () => pick('') }, icon('x')),
+        ...LABELS.map(colour => h('button.label-colour', { type: 'button', 'aria-pressed': String(value === colour), 'aria-label': colour, style: { '--label': colour }, onClick: () => pick(colour) }, value === colour && icon('check'))),
+        h('button.choice.dotted.own', { type: 'button', 'aria-pressed': String(!!value && !LABELS.includes(value)), style: { '--dot': own }, onClick: () => {
+            if (place.firstChild) return place.replaceChildren()
+            pick(own, true)
+            place.replaceChildren(colourPicker(own, colour => { own = colour; pick(colour, true) }))
+        } }, t('colour.own')))
+    const pick = (colour, keep) => {
+        value = colour
+        if (!keep) place.replaceChildren()
+        onPick(colour)
+        draw()
+    }
+    draw()
+    return h('div.shelf-colours', {}, h('p.hint', {}, t('shelf.colour')), box, place)
+}
 
 export class LibraryView {
     route = { view: 'all' }
@@ -67,7 +92,6 @@ export class LibraryView {
     go(route) {
         this.route = route
         this.query = this.search.value = ''
-        this.stopSelecting()
         this.closeDrawer()
         this.#scroll.scrollTop = 0
         this.render()
@@ -115,7 +139,7 @@ export class LibraryView {
             case 'shelf': {
                 const shelf = store.shelves.find(s => s.id === this.route.id)
                 if (!shelf) break
-                return { title: shelf.name, shelf, books: this.#sorted(books.filter(b => b.sh?.includes(shelf.id))), empty: t('empty.shelf') }
+                return { title: shelf.name, shelf, books: this.#sorted(books.filter(b => b.sh?.includes(shelf.id))), empty: t('empty.shelf'), pick: true }
             }
             case 'authors': {
                 const collator = new Intl.Collator('zh-Hant')
@@ -170,18 +194,22 @@ export class LibraryView {
             store.unreachable?.length && h('div.notice', { role: 'status' }, icon('info'),
                 h('span', {}, t(platform.hasAccess() ? 'folder.unreachable' : 'folder.noaccess', { path: store.unreachable.join('、') })),
                 !platform.hasAccess() && button(null, t('access.allow'), () => platform.requestAccess())),
-            resume && h('button.resume', { type: 'button', onClick: () => this.openBook(resume) }, cover(resume, true),
+            resume && h('button.resume', { type: 'button', dataset: { id: resume.id }, onClick: e => { this.#pressed = e.currentTarget; this.openBook(resume) } }, cover(resume, true),
                 h('span', {}, h('small', {}, t('resume')), h('strong', {}, resume.t), readBar(store.state(resume.id).f ?? 0))),
             h('div.title-row', {}, up && iconButton('back', t('up'), () => this.up()),
-                h('h1', {}, title), h('span.count', {}, count),
-                h('span.gap'), !!books.length && !this.query && button('sort', t('sort.' + (this.route.view === 'reading' ? 'read' : store.settings.sort)), e => this.#sortMenu(e.currentTarget), { className: 'only-narrow sort' }),
+                shelf?.c && h('span.shelf-tag', { style: { '--label': shelf.c } }, icon('shelf')), h('h1', {}, title), h('span.count', {}, count),
+                h('span.gap'), !!books.length && !this.query && button('sort', t('sort.' + (this.route.view === 'reading' ? 'read' : store.settings.sort)), e => this.#sortMenu(e.currentTarget), { className: 'only-narrow sort', title: t('sort') }),
+                !!books.length && !this.selected && !shelf && button('select', t('select.several'), () => this.startSelecting(), { className: 'only-narrow sort', title: t('select.several') }),
+                shelf && !this.selected && !!books.length && button('plus', t('shelf.pick'), () => this.pickBooks(shelf), { className: 'pick-books' }),
                 shelf && iconButton('more', t('shelf.manage'), e => this.#shelfMenu(shelf, e.currentTarget))),
             rows.length && h('div.rows', {}, rows.map(row => h('button.row', { type: 'button', onClick: row.run },
                 icon(row.icon), h('span', {}, row.label, row.detail && h('small', {}, row.detail)), h('em', {}, row.n.toLocaleString())))),
             !books.length && !rows.length && h('div.empty', {}, h('p', {}, this.query ? t('search.none', { q: this.query }) : store.scanning ? t('scanning') : empty ?? t('empty.folder')),
+                shelf && !this.selected && button('plus', t('shelf.pick'), () => this.pickBooks(shelf), { className: 'primary' }),
                 this.route.view === 'all' && !this.query && !store.scanning && button('folder', t('folder.add'), () => addFolders())),
         ].filter(Boolean))
         this.#items = books
+        if (this.selected) this.#renderChoosing()
         this.#measure(true)
     }
     /** Behind the glass: the cover of the book that is being read. */
@@ -211,11 +239,11 @@ export class LibraryView {
                 : button('check', t('access.allow'), () => platform.requestAccess(), { className: 'primary big' }),
             h('p.hint', {}, t('welcome.hint'))))
     }
-    #navItem(name, label, route, n, extra) {
+    #navItem(name, label, route, n, { className = '', ...extra } = {}) {
         const now = JSON.stringify(this.route) === JSON.stringify(route)
             || { author: 'authors', format: 'formats', folder: 'folders' }[this.route.view] === route.view
         return h('button.nav-item', {
-            type: 'button', 'aria-current': now && !this.query ? 'page' : null, onClick: () => this.go(route), ...extra,
+            type: 'button', className: `nav-item ${className}`, 'aria-current': now && !this.query ? 'page' : null, onClick: () => this.go(route), ...extra,
         }, icon(name), h('span', {}, label), n !== undefined && h('em', {}, n ? n.toLocaleString() : ''))
     }
     #renderNav() {
@@ -231,6 +259,7 @@ export class LibraryView {
                 h('div.nav-group', {}, h('h2', {}, t('nav.shelves')),
                     store.shelves.map(shelf => this.#navItem('shelf', shelf.name, { view: 'shelf', id: shelf.id },
                         books.filter(b => b.sh?.includes(shelf.id)).length, {
+                            ...labelled(shelf),
                             onContextmenu: e => { e.preventDefault(); this.#shelfMenu(shelf, e) },
                             onDragover: e => { if (this.#dragging) { e.preventDefault(); e.currentTarget.classList.add('drop') } },
                             onDragleave: e => e.currentTarget.classList.remove('drop'),
@@ -250,36 +279,70 @@ export class LibraryView {
         ])
     }
     #renderBar() {
-        if (this.selected) {
-            const n = this.selected.size
-            this.bar.className = 'bar selecting'
-            this.bar.replaceChildren(iconButton('x', t('cancel'), () => this.stopSelecting()),
-                h('strong', {}, t('selected', { n })), h('span.gap'),
-                button('select', t('select.all'), () => { for (const b of this.#items) this.selected.add(b.id); this.render() }),
-                button('shelf', t('shelf.add'), () => this.chooseShelves([...this.selected]), { disabled: !n }),
-                button('heart', t('nav.favourites'), () => {
-                    const ids = [...this.selected]
-                    store.setFavourite(ids, true)
-                    this.stopSelecting()
-                    toast(t('favourite.added', { n: ids.length }))
-                }, { disabled: !n }),
-                store.settings.deleteFiles && button('trash', t('delete'), () => this.deleteFiles([...this.selected]), { disabled: !n }))
-            return
-        }
+        if (this.selected) return this.#renderChoosing()
         const { settings } = store
+        if (this.bar.classList.contains('selecting')) this.bar.replaceChildren()
         this.bar.className = 'bar'
         const focused = document.activeElement === this.search
         if (!this.search.isConnected || !this.bar.contains(this.search)) this.bar.replaceChildren(
             button('menu', t('menu'), () => this.openDrawer(), { className: 'only-narrow stacked' }),
             h('label.search', {}, icon('search'), this.search,
                 iconButton('x', t('search.clear'), () => { this.clearSearch(); this.search.focus() })),
-            h('div.pill.only-roomy', {}, this.sortButton = h('div'), this.viewButton = h('div'), this.refreshButton = h('div')))
+            h('div.pill.only-roomy', {}, this.selectButton = h('div'), this.sortButton = h('div'), this.viewButton = h('div'), this.refreshButton = h('div')))
         this.bar.querySelector('.search').classList.toggle('filled', !!this.query)
+        this.selectButton.replaceChildren(button('select', t('select.several'), () => this.startSelecting()))
         this.sortButton.replaceChildren(button('sort', t('sort.' + settings.sort), e => this.#sortMenu(e.currentTarget)))
         const grid = settings.view === 'grid'
         this.viewButton.replaceChildren(button(grid ? 'list' : 'grid', t(grid ? 'view.list' : 'view.grid'), () => this.#toggleView()))
         this.refreshButton.replaceChildren(button('refresh', t('refresh'), () => this.refresh(), { className: 'refresh' }))
         if (focused) this.search.focus()
+    }
+
+    /** The bar while several books are being chosen. Searching goes on meanwhile. */
+    #renderChoosing() {
+        const { bar, picking } = this, n = this.selected.size
+        const shelf = !picking && this.route.view === 'shelf' && !this.query ? store.shelves.find(s => s.id === this.route.id) : null
+        const ids = () => [...this.selected]
+        const needs = (...args) => { const el = button(...args); el.dataset.needs = ''; return el }
+        const key = [picking?.id, shelf?.id, store.settings.deleteFiles, language()].join()
+        if (!bar.classList.contains('selecting') || bar.dataset.key !== key) {
+            const focused = document.activeElement === this.search
+            bar.className = 'bar selecting'
+            bar.dataset.key = key
+            bar.replaceChildren(...[iconButton('x', t('cancel'), () => this.stopSelecting()),
+                h('strong.chosen', { role: 'status' }), picking && h('span.picking', {}, picking.c && h('span.shelf-tag', { style: { '--label': picking.c } }, icon('shelf')), t('shelf.picking', { name: picking.name })),
+                h('span.gap'),
+                h('label.search', {}, icon('search'), this.search, iconButton('x', t('search.clear'), () => { this.clearSearch(); this.search.focus() })),
+                iconButton('search', t('search'), () => { bar.classList.toggle('finding'); if (bar.classList.contains('finding')) this.search.focus(); else if (this.query) this.clearSearch() }, { className: 'icon-btn find-toggle' }),
+                button('select', t('select.all'), () => {
+                    const all = this.#items.every(({ id }) => this.selected.has(id))
+                    for (const { id } of this.#items) all ? this.selected.delete(id) : this.selected.add(id)
+                    this.render()
+                }, { className: 'all' }),
+                ...picking ? [button('check', t('done'), () => this.#picked(), { className: 'finish' })] : [
+                    needs('shelf', t('shelf.add'), () => this.chooseShelves(ids())),
+                    shelf && needs('minus', t('shelf.take'), () => {
+                        const taken = ids().filter(id => store.get(id)?.sh?.includes(shelf.id))
+                        store.setShelf(taken, shelf.id, false)
+                        this.stopSelecting()
+                        toast(t('shelf.taken', { n: taken.length, name: shelf.name }), t('undo'), () => store.setShelf(taken, shelf.id, true))
+                    }),
+                    needs('heart', t('nav.favourites'), () => {
+                        const list = ids()
+                        store.setFavourite(list, true)
+                        this.stopSelecting()
+                        toast(t('favourite.added', { n: list.length }))
+                    }),
+                    store.settings.deleteFiles && needs('trash', t('delete'), () => this.deleteFiles(ids())),
+                ]].filter(Boolean))
+            if (focused) this.search.focus()
+        }
+        bar.querySelector('.search').classList.toggle('filled', !!this.query)
+        bar.querySelector('.chosen').textContent = t('selected', { n: n.toLocaleString() })
+        for (const el of bar.querySelectorAll('[data-needs]')) el.disabled = !n
+        const all = this.#items.length > 0 && this.#items.every(({ id }) => this.selected.has(id))
+        const label = bar.querySelector('.all span')
+        if (label) label.textContent = t(all ? 'select.none' : 'select.all')
     }
 
     #toggleView() {
@@ -294,6 +357,7 @@ export class LibraryView {
             })),
             // the phone has no room for these in the bar
             ...(narrow() ? [null,
+                { icon: 'select', label: t('select.several'), run: () => this.startSelecting() },
                 { icon: view === 'grid' ? 'list' : 'grid', label: t(view === 'grid' ? 'view.aslist' : 'view.asgrid'), run: () => this.#toggleView() },
                 { icon: 'refresh', label: t('refresh'), run: () => this.refresh() }] : []),
         ], at, t('sort'))
@@ -350,8 +414,12 @@ export class LibraryView {
         const { f, last } = store.state(book.id)
         const started = last && f > 0
         const chosen = this.selected?.has(book.id)
+        const marks = store.shelves.filter(s => s.c && book.sh?.includes(s.id)).slice(0, 5)
+        const labels = () => marks.length > 0 && h('span.labels', { title: marks.map(s => s.name).join('、') }, marks.map(s => h('i', { style: { background: s.c } })))
         const open = e => {
-            if (this.selected || e.ctrlKey || e.metaKey) return this.#toggle(book)
+            if (this.selected && e.shiftKey) return this.#toggleUpTo(i)
+            if (this.selected || e.ctrlKey || e.metaKey) return this.#toggle(book, i)
+            this.#pressed = el
             this.openBook(book)
         }
         const el = h('article.book', {
@@ -360,7 +428,7 @@ export class LibraryView {
             onKeydown: e => {
                 if (e.target !== el) return
                 if (e.key === 'Enter') open(e)
-                if (e.key === ' ') { e.preventDefault(); this.#toggle(book) }
+                if (e.key === ' ') { e.preventDefault(); this.#toggle(book, i) }
                 const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: this.#columns, ArrowUp: -this.#columns }[e.key]
                 if (step) { e.preventDefault(); this.#focus(i + step) }
             },
@@ -375,10 +443,10 @@ export class LibraryView {
                 e.dataTransfer.setData('text/plain', book.t)
             },
             onDragend: () => { this.#dragging = null },
-        }, h('div.cover-box', {}, cover(book, !this.grid), this.grid && started && readBar(f), book.fav && h('span.fav', { title: t('nav.favourites') }, icon('heart')),
+        }, h('div.cover-box', {}, cover(book, !this.grid), this.grid && labels(), this.grid && started && readBar(f), book.fav && h('span.fav', { title: t('nav.favourites') }, icon('heart')),
             this.selected && h('span.pick', {}, chosen && icon('check'))),
         h('div.about', {}, h('strong', {}, book.t), h('span.author', {}, book.a || (this.grid ? '' : t('author.unknown'))),
-            h('span.facts', {}, h('b', {}, book.f), !this.grid && h('span', {}, formatSize(book.s)),
+            h('span.facts', {}, h('b', {}, book.f), !this.grid && labels(), !this.grid && h('span', {}, formatSize(book.s)),
                 !this.grid && started && readBar(f))),
         iconButton('more', t('book.menu', { title: book.t }), e => this.bookMenu(book, e.currentTarget), { className: 'icon-btn more' }))
         const column = i % this.#columns
@@ -388,6 +456,13 @@ export class LibraryView {
         })
         return el
     }
+    /** The cover of a book, as far as it can be seen: in the shelf or in "continue reading". */
+    coverOnScreen(id) {
+        const place = this.#pressed?.isConnected && this.#pressed.dataset.id === id ? this.#pressed : this.el.querySelector(`.book[data-id="${CSS.escape(id)}"]`)
+        this.#pressed = null
+        return place?.querySelector('.cover')
+    }
+    #pressed = null
     #focus(i) {
         if (i < 0 || i >= this.#items.length) return
         const top = Math.floor(i / this.#columns) * this.#rowHeight + this.#canvas.offsetTop
@@ -410,15 +485,52 @@ export class LibraryView {
 
     // ---- choosing several books
     #dragging = null
-    #toggle(book) {
+    #last = -1
+    startSelecting() { this.selected = new Set(); this.#last = -1; this.render() }
+    /** Chooses the books of one shelf among all books; those already in it are ticked. */
+    pickBooks(shelf) {
+        this.picking = shelf
+        this.selected = new Set(store.visible.filter(b => b.sh?.includes(shelf.id)).map(b => b.id))
+        this.#last = -1
+        this.go({ view: 'all' })
+    }
+    #picked() {
+        const { picking: { id, name }, selected } = this
+        const before = new Set(store.visible.filter(b => b.sh?.includes(id)).map(b => b.id))
+        const added = [...selected].filter(book => !before.has(book)), taken = [...before].filter(book => !selected.has(book))
+        if (added.length) store.setShelf(added, id, true)
+        if (taken.length) store.setShelf(taken, id, false)
+        this.stopSelecting()
+        this.go({ view: 'shelf', id })
+        const text = [added.length && t('shelf.added', { n: added.length, name }), taken.length && t('shelf.taken', { n: taken.length, name })].filter(Boolean).join(/^(zh|ja)/.test(language()) ? '，' : ', ')
+        if (text) toast(text, t('undo'), () => { if (added.length) store.setShelf(added, id, false); if (taken.length) store.setShelf(taken, id, true) })
+    }
+    /** Shift and click: everything from the last one to this one. */
+    #toggleUpTo(i) {
+        const from = this.#last < 0 ? i : this.#last
+        for (let k = Math.min(from, i); k <= Math.max(from, i); k++) if (this.#items[k]) this.selected.add(this.#items[k].id)
+        this.#last = i
+        this.render()
+    }
+    #toggle(book, i = this.#items.indexOf(book)) {
         const start = !this.selected
+        this.#last = i
         this.selected ??= new Set()
         this.selected.has(book.id) ? this.selected.delete(book.id) : this.selected.add(book.id)
         if (start) { navigator.vibrate?.(15); return this.render() }
         this.#renderBar()
         this.#refreshBook(book)
     }
-    stopSelecting() { if (this.selected) { this.selected = null; this.bar.replaceChildren(); this.render() } }
+    stopSelecting() {
+        const { picking } = this
+        this.picking = null
+        if (!this.selected) return
+        this.selected = null
+        this.bar.replaceChildren()
+        // giving up leads back to where it began
+        if (picking && this.route.view !== 'shelf') this.go({ view: 'shelf', id: picking.id })
+        else this.render()
+    }
 
     // ---- menus
     bookMenu(book, at) {
@@ -474,10 +586,13 @@ export class LibraryView {
         })
     }
     async newShelf(bookIds = []) {
-        const name = await ask(t('shelf.new'), { placeholder: t('shelf.example'), action: t('create') })
+        let colour = ''
+        const name = await ask(t('shelf.new'), { placeholder: t('shelf.example'), action: t('create'), extra: labelColours('', c => { colour = c }) })
         if (!name) return null
-        const shelf = store.shelves.find(s => s.name === name.trim()) ?? store.addShelf(name)
+        const shelf = store.shelves.find(s => s.name === name.trim()) ?? store.addShelf(name, colour)
         if (bookIds.length) this.#addToShelf(bookIds, shelf)
+        // an empty shelf is of no use yet: here its books can be chosen
+        else if (!this.selected) this.go({ view: 'shelf', id: shelf.id })
         return shelf
     }
     #addToShelf(ids, shelf) {
@@ -490,7 +605,7 @@ export class LibraryView {
         const draw = () => list.replaceChildren(...store.shelves.map(shelf => {
             const on = ids.every(id => store.get(id)?.sh?.includes(shelf.id))
             return h('button.menu-item', { type: 'button', role: 'checkbox', 'aria-checked': String(on), onClick: () => { store.setShelf(ids, shelf.id, !on); draw() } },
-                h('i.box', {}, on && icon('check')), h('span', {}, shelf.name))
+                h('i.box', {}, on && icon('check')), shelf.c && h('span.shelf-tag', { style: { '--label': shelf.c } }, icon('shelf')), h('span', {}, shelf.name))
         }), h('button.menu-item', { type: 'button', onClick: async () => { dialog.close(); await this.newShelf(ids) } }, icon('plus'), h('span', {}, t('shelf.new'))))
         draw()
         const dialog = sheet(t('shelf.add'), list, {
@@ -500,10 +615,12 @@ export class LibraryView {
     }
     #shelfMenu(shelf, at) {
         menu([
+            { icon: 'plus', label: t('shelf.pick'), run: () => this.pickBooks(shelf) },
             { icon: 'edit', label: t('shelf.rename'), run: async () => {
                 const name = await ask(t('shelf.rename'), { value: shelf.name, action: t('save') })
                 if (name) store.renameShelf(shelf.id, name)
             } },
+            { icon: 'palette', label: t('shelf.colour'), run: () => sheet(`${t('shelf.colour')}：${shelf.name}`, labelColours(shelf.c, colour => store.colourShelf(shelf.id, colour))) },
             { icon: 'trash', label: t('shelf.remove'), run: () => {
                 const undo = store.removeShelf(shelf.id)
                 if (this.route.id === shelf.id) this.go({ view: 'all' })

@@ -31,6 +31,13 @@ fetch('https://api.github.com/repos/Acriz01/ReadExtra/releases/latest').then(r =
     $('#version').textContent = T.version.replace('{v}', release.tag_name.replace(/^v/, ''))
 }).catch(() => {})
 
+// how many people have given a star so far
+fetch('https://api.github.com/repos/Acriz01/ReadExtra').then(r => r.ok ? r.json() : null).then(repo => {
+    if (!repo?.stargazers_count) return
+    $('#stars').textContent = repo.stargazers_count.toLocaleString()
+    $('#stars').hidden = false
+}).catch(() => {})
+
 // ---- changing the style changes the whole page
 const shot = $('#shot'), canvas = $('.back canvas')
 const wear = style => {

@@ -34,6 +34,7 @@
 
 ```
 npm install
+npm run packs           # 下載內建的中英翻譯模組到 app/packs（約 70 MB，不提交到倉庫）
 npm start               # 在電腦上執行
 npm test                # 邏輯測試
 npm run pack:win        # 產生 release/ReadExtra-版本-win
@@ -44,6 +45,7 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 ```
 
 - 實機流程測試：`ELECTRON=<electron 執行檔> BOOKS=<測試書資料夾> node tests/e2e.mjs`
+- 翻頁、捲動、漫畫、顏色、多選的測試：同樣的環境變數，執行 `node tests/e2e-reading.mjs`
 - 翻譯、編輯、備份的測試：先執行 `node tests/mock-server.mjs`（代替 Google 和 Mozilla 的伺服器），再執行 `ELECTRON=… FOREIGN=<外文書資料夾> node tests/e2e-translate.mjs`
 - 在非 Mac 電腦上打包 macOS 版時，把環境變數 `RCODESIGN` 指向 [rcodesign](https://github.com/indygreg/apple-platform-rs)，否則 M 系列 Mac 無法啟動。
 - Android 打包需要 JDK、`aapt2`、`dalvik-exchange`、`zipalign`、`apksigner`，並把 `ANDROID_JAR` 指向 API 34 的 `android.jar`。
@@ -51,7 +53,7 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 ## 發佈新版本
 
 1. 修改 `package.json` 和三份 README 的版本號，執行 `npm install` 更新 `package-lock.json`。
-2. 執行測試，打包各平台，再執行 `npm run site` 更新介紹網頁的版本和檔案大小。
+2. 確認 `app/packs` 有內建的翻譯模組（沒有的話執行 `npm run packs`），執行測試，打包各平台，再執行 `npm run site` 更新介紹網頁的版本和檔案大小。
 3. 提交並推送原始碼。
 4. 在 GitHub 的 Releases 頁面新增一版，標籤用 `v版本號`，附上三個平台的檔案、`release/plugins` 和 `release/translation-packs` 裡的檔案。
 
@@ -71,7 +73,10 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 
 程式平常不連線。只有這幾種情況會：下載翻譯模組（Mozilla 的伺服器）、使用者開啟的備份與同步（Google）、使用者安裝的外掛。
 
-- 模組清單：`https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models-v2/records`，每個檔案下載後都會核對清單上的 SHA-256。這是 Firefox 使用的公開伺服器，不是為 ReadExtra 提供的服務，將來可能改變；到時可以改用自己的伺服器，格式相同即可（`app/src/translate/packs.js` 開頭的兩個網址）。
+- 模組清單：`https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models-v2/records`，只用來查有哪些模組、版本和 SHA-256。
+- 模組檔案：Mozilla 公開的模型倉庫 `https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/`，位置寫在 `db/models.json`。下載並解壓後，會核對清單上的 SHA-256。Firefox 自己用的下載伺服器會拒絕瀏覽器核心的請求（HTTP 406），所以不使用。
+- 這些是公開的伺服器，不是為 ReadExtra 提供的服務，將來可能改變；到時可以改用自己的伺服器，格式相同即可（`app/src/translate/packs.js` 開頭的網址）。
+- 中文和英文互譯的模組隨程式附上（`app/packs`）：英文到繁體、簡體到英文各一個，另一種字體在翻譯前後用 opencc 轉換。
 - 引擎 `app/vendor/bergamot` 來自 Mozilla（v0.6.0，MPL-2.0），支援版本 3 以下的模型。
 - Google 連線編號的申請方式在 [GOOGLE-DRIVE.md](GOOGLE-DRIVE.md)。
 

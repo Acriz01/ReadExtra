@@ -38,19 +38,31 @@ const record = (from, to, type, more = {}) => ({
     sourceLanguage: from, targetLanguage: to, fileType: type, version: '3.0', architecture: 'base-memory', filter_expression: '',
     attachment: { location: `x/${from}${to}-${type}-${more.version ?? ''}.zst`, size: 10, hash: 'h', mimetype: 'application/zstd' }, ...more,
 })
-test('the list of packs: newest finished version, light enough for a phone', () => {
-    const full = (a, b, more) => ['model', 'lex', 'vocab'].map(type => record(a, b, type, more))
+test('the list of packs: newest finished version, light enough for a phone, and to be had by everybody', () => {
+    const record = (from, to, version, fileType, size, extra = {}) => ({ sourceLanguage: from, targetLanguage: to, version, fileType, architecture: 'base-memory', decompressedHash: `${from}${to}${version}${fileType}`, attachment: { size, location: 'x', mimetype: 'application/zstd' }, ...extra })
+    const both = (from, to, version, extra) => [record(from, to, version, 'model', 20, extra), record(from, to, version, 'vocab', 10, extra)]
+    const desktop = { filter_expression: "env.appinfo.OS != 'Android'", architecture: 'base' }
+    const place = (from, to, version) => ({ files: { model: { path: `${from}-${to}-${version}/model.gz`, uncompressedHash: `${from}${to}${version}model` }, vocab: { path: `${from}-${to}-${version}/vocab.gz` } } })
     const packs = readCatalogue([
-        ...full('en', 'zh-Hant'), ...full('fr', 'en', { version: '3.0' }), ...full('fr', 'en', { version: '3.1' }),
-        ...full('ja', 'en', { version: '3.0', architecture: 'base', filter_expression: "env.appinfo.OS != 'Android'" }),
-        ...full('ja', 'en', { version: '3.1', filter_expression: "env.appinfo.OS == 'Android'" }),
-        ...full('nn', 'en', { version: '3.0a1', filter_expression: "env.channel == 'nightly'" }), record('xx', 'en', 'model'),
-    ])
+        ...both('en', 'zh-Hant', '2.0'), ...both('en', 'zh-Hant', '3.0'), ...both('en', 'zh-Hant', '4.0a1'), ...both('fr', 'en', '3.1'),
+        ...both('ja', 'en', '3.0', desktop), ...both('ja', 'en', '3.1'), ...both('gl', 'en', '3.0'), record('sv', 'en', '3.0', 'model', 5),
+    ], { models: { a: [place('en', 'zh-Hant', '2.0'), place('en', 'zh-Hant', '3.0')], b: [place('fr', 'en', '3.1'), place('ja', 'en', '3.0'), place('ja', 'en', '3.1')] } })
     assert.deepEqual(packs.map(p => `${p.from}>${p.to} ${p.version}`), ['en>zh-Hant 3.0', 'fr>en 3.1', 'ja>en 3.1'])
     assert.equal(packs[0].size, 30)
+    assert.deepEqual(packs[0].files.map(f => f.path), ['en-zh-Hant-3.0/model.gz', 'en-zh-Hant-3.0/vocab.gz'])
     assert.deepEqual(findRoute(packs, 'en', 'zh-Hant').length, 1)
     assert.deepEqual(findRoute(packs, 'fr', 'zh-Hant').map(p => p.from), ['fr', 'en'])
     assert.equal(findRoute(packs, 'fr', 'de'), null)
+})
+test('both ways of writing Chinese share the packs that come with the app', () => {
+    const packs = [{ from: 'en', to: 'zh-Hant' }, { from: 'zh-Hans', to: 'en' }]
+    for (const code of ['zh-Hant', 'zh-Hans']) {
+        assert.deepEqual(findRoute(packs, 'en', code), [packs[0]])
+        assert.deepEqual(findRoute(packs, code, 'en'), [packs[1]])
+    }
+    const own = { from: 'en', to: 'zh-Hans' }
+    assert.deepEqual(findRoute([own, ...packs], 'en', 'zh-Hans'), [own])
+    assert.equal(findRoute(packs, 'zh-Hant', 'ja'), null)
 })
 test('Japanese dialogues: the speaker is translated apart from the words', () => {
     const { parts, join } = prepare('店長　先生はいいます。そうだ！　行こう。', 'ja')

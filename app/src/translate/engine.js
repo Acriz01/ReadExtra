@@ -1,7 +1,7 @@
 // Page side of the translation worker. Starts when something is to be
 // translated and goes away again after a while, because it needs much memory.
-import { platform } from '../platform/index.js'
 import { packs } from './packs.js'
+import { getConverter, loadConverter } from '../text/convert.js'
 
 const IDLE = 90000
 let worker, ready, timer, serial = 0
@@ -36,6 +36,11 @@ const start = () => ready ??= (async () => {
     await send('init', { wasm }, [wasm])
 })().catch(error => { stopEngine(); throw error })
 
+const toScript = async (texts, code) => {
+    const way = code === 'zh-Hant' ? 'trad' : 'simp'
+    await loadConverter(way)
+    return texts.map(getConverter(way))
+}
 /** Translates on this device. The packs must be there already. */
 export const translateHere = async (texts, { from, to }) => {
     const route = packs.route(from, to)
@@ -49,10 +54,14 @@ export const translateHere = async (texts, { from, to }) => {
             keys.push(key)
             if (loaded.has(key)) continue
             const files = {}
-            for (const { type, name, zst } of pack.files) files[type] = { data: await platform.readData(name), zst }
-            await send('model', { key, from: pack.from.split('-')[0], to: pack.to.split('-')[0], files }, Object.values(files).map(file => file.data))
+            for (const file of pack.files) files[file.type] = await packs.read(pack, file)
+            await send('model', { key, from: pack.from.split('-')[0], to: pack.to.split('-')[0], files }, Object.values(files))
             loaded.add(key)
         }
-        return await send('translate', { route: keys, texts })
+        // a pack for the other way of writing Chinese: converted on the way in or out
+        const first = route[0].from, last = route.at(-1).to
+        const given = first === from ? texts : await toScript(texts, first)
+        const answers = await send('translate', { route: keys, texts: given })
+        return last === to ? answers : await toScript(answers, to)
     } finally { clearTimeout(timer); timer = setTimeout(stopEngine, IDLE) }
 }

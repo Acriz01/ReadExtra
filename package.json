@@ -1,7 +1,7 @@
 {
   "name": "readextra",
   "productName": "ReadExtra",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "本地電子書閱讀器",
   "author": "Acriz Lu",
   "private": true,
@@ -11,6 +11,7 @@
     "build": "node scripts/build-app.mjs",
     "start": "npm run build && electron .",
     "test": "node --test tests/unit/*.test.js",
+    "packs": "node scripts/get-packs.mjs",
     "pack:win": "node scripts/pack-desktop.mjs win32 x64",
     "pack:mac": "node scripts/pack-desktop.mjs darwin arm64",
     "pack:android": "bash scripts/pack-android.sh",

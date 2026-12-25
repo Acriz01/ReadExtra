@@ -23,7 +23,7 @@ export class AudioEngine extends QueueEngine {
         }
         return this.#ready.get(key)
     }
-    async say(text) {
+    async say([text]) {
         let stopped = false
         const halt = new Promise(resolve => { this.#stopped = () => { stopped = true; resolve() } })
         const url = await Promise.race([this.#fetch(text), halt])

@@ -7,6 +7,9 @@ import { plugins } from './plugins/host.js'
 import { packs } from './translate/packs.js'
 import { cloud } from './cloud/index.js'
 import { openCloud, cloudError } from './ui/cloud.js'
+import { translateHere } from './translate/engine.js'
+import { openingEffect } from './ui/open-effect.js'
+import { themeOf } from './ui/reflow.js'
 import { closeTopLayer, copyText, h, sheet, toast } from './ui/dom.js'
 import { LibraryView } from './ui/library.js'
 import { Reader } from './ui/reader.js'
@@ -38,10 +41,16 @@ const start = async () => {
         refresh()
         cloud.soon()
     } })
-    const openBook = (book, options) => {
+    const openBook = async (book, options) => {
+        const effect = openingEffect(library.coverOnScreen(book.id), themeOf(store.settings.reader).bg)
         library.hidden = library.field.resting = true
-        library.el.classList.add('behind')
+        // the book is read in while its cover opens
+        if (effect) reader.el.classList.add('arriving')
         reader.open(book, options)
+        await effect?.done
+        reader.el.classList.remove('arriving')
+        if (reader.isOpen) library.el.classList.add('behind')
+        effect?.leave()
     }
     const indexer = new Indexer(store, () => reader.isOpen)
     const localise = () => { library.localise(); reader.localise() }
@@ -144,7 +153,7 @@ const start = async () => {
     }, true)
     addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, .textLayer')) e.preventDefault() })
     platform.ready()
-    globalThis.readextra = { store, reader, library, plugins, packs, cloud, look: (style, appearance = store.settings.appearance) => { store.set({ style, appearance }); applyAppearance(); look() } }
+    globalThis.readextra = { store, reader, library, plugins, packs, cloud, translateHere, look: (style, appearance = store.settings.appearance) => { store.set({ style, appearance }); applyAppearance(); look() } }
 }
 
 start().catch(error => {

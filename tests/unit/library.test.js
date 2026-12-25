@@ -8,7 +8,7 @@ import { fold } from '../../app/src/text/normalize.js'
 const root = ok => [{ path: 'G:\\書', ok }]
 const file = (p, s = 100, m = 1) => ({ p, s, m })
 const start = () => mergeScan([], { roots: root(true), files: [
-    file('G:\\書\\《银河漂流指南》作者：张三.txt', 100, 1),
+    file('G:\\書\\《云海漫游手册》作者：张三.txt', 100, 1),
     file('G:\\書\\奇幻\\三體 死神永生.epub', 200, 2),
     file('G:\\書\\notes.docx', 5, 3),
 ] }).books
@@ -57,12 +57,12 @@ test('books of a folder taken off the list are removed', () => {
 const find = (books, q) => searchBooks(books, q).map(b => b.t)
 test('search: partial, both scripts, any order, author, gaps', () => {
     const books = start()
-    assert.deepEqual(find(books, '銀河'), ['银河漂流指南'])
-    assert.deepEqual(find(books, '漂流'), ['银河漂流指南'])
+    assert.deepEqual(find(books, '雲海'), ['云海漫游手册'])
+    assert.deepEqual(find(books, '漫遊'), ['云海漫游手册'])
     assert.deepEqual(find(books, '三体'), ['三體 死神永生'])
     assert.deepEqual(find(books, '永生 三体'), ['三體 死神永生'])
-    assert.deepEqual(find(books, '張三'), ['银河漂流指南'])
-    assert.deepEqual(find(books, '銀漂指'), ['银河漂流指南'])
+    assert.deepEqual(find(books, '張三'), ['云海漫游手册'])
+    assert.deepEqual(find(books, '雲漫手'), ['云海漫游手册'])
     assert.deepEqual(find(books, '三體死神'), ['三體 死神永生'])
     assert.deepEqual(find(books, 'ＥＰＵＢ不存在'), [])
     assert.equal(find(books, '  ').length, 2)
@@ -71,10 +71,10 @@ test('folding keeps the length', () => {
     for (const s of ['臺灣的後裡', 'ＡＢＣ　ａ', 'İstanbul', '𠀀字']) assert.equal(fold(s).length, s.length)
 })
 test('file names', () => {
-    assert.deepEqual(parseFileName('/a/《銀河》作者：張三.txt'), { title: '銀河', author: '張三' })
-    assert.deepEqual(parseFileName('/a/銀河 作者：張三.txt'), { title: '銀河', author: '張三' })
-    assert.deepEqual(parseFileName('/a/《銀河》(張三).txt'), { title: '銀河', author: '張三' })
-    assert.deepEqual(parseFileName('/a/《銀河》第1-300章.txt'), { title: '銀河', author: '' })
+    assert.deepEqual(parseFileName('/a/《雲海》作者：張三.txt'), { title: '雲海', author: '張三' })
+    assert.deepEqual(parseFileName('/a/雲海 作者：張三.txt'), { title: '雲海', author: '張三' })
+    assert.deepEqual(parseFileName('/a/《雲海》(張三).txt'), { title: '雲海', author: '張三' })
+    assert.deepEqual(parseFileName('/a/《雲海》第1-300章.txt'), { title: '雲海', author: '' })
     assert.deepEqual(parseFileName('/a/some_book.v2.epub'), { title: 'some book.v2', author: '' })
 })
 test('names of download sites are not part of the title', () => {

@@ -8,7 +8,8 @@ PDF.js                Apache-2.0    Copyright Mozilla Foundation            http
 opencc-js             MIT           Copyright (c) nk2028; dictionaries from OpenCC, Apache-2.0
                                                                             https://github.com/nk2028/opencc-js
 Bergamot Translator   MPL-2.0       Copyright Mozilla and the Bergamot project   https://github.com/mozilla/translations
-  (translation engine, unmodified; translation packs downloaded on request are MPL-2.0 too)
+  (translation engine, unmodified; the translation packs, both those that come with the app and those
+  downloaded on request, are the models of Firefox Translations by Mozilla, unmodified, MPL-2.0)
 fzstd                 MIT           Copyright (c) Arjun Barrett             https://github.com/101arrowz/fzstd
 Lucide                ISC           Copyright (c) Lucide Contributors       https://github.com/lucide-icons/lucide
 Electron (desktop)    MIT           Copyright (c) Electron contributors     https://github.com/electron/electron

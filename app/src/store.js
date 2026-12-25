@@ -11,9 +11,14 @@ export const DEFAULTS = {
     reader: {
         fontSize: phone ? 19 : 20, lineHeight: 1.8, margin: 'normal', font: 'book', theme: 'white',
         pages: 'auto', pdfPages: 'auto', convert: 'none',
+        // how one gets on: page by page, or scrolling in one direction or the other
+        flow: 'turn', pdfFlow: 'turn', turnEffect: false, pdfColours: 'auto',
+        ownPaper: '#e8e0f0', ink: 'auto', ownInk: '#1f3f6e',
     },
     orientation: 'auto', speech: { rate: 1, voice: '' }, plugins: {},
     translate: { to: 'auto', service: 'local' }, cloud: { mode: 'off' },
+    // keys of one's own for turning pages, as KeyboardEvent.code
+    turnKeys: { prev: '', next: '' },
 }
 
 class Store extends EventTarget {
@@ -37,7 +42,11 @@ class Store extends EventTarget {
             ...this.settings, ...settings,
             reader: { ...DEFAULTS.reader, ...settings.reader }, speech: { ...DEFAULTS.speech, ...settings.speech },
             translate: { ...DEFAULTS.translate, ...settings.translate }, cloud: { ...DEFAULTS.cloud, ...settings.cloud },
+            turnKeys: { ...DEFAULTS.turnKeys, ...settings.turnKeys },
         }
+        // scrolling used to be one of the ways to lay out pages
+        const { reader } = this.settings
+        for (const [pages, flow] of [['pages', 'flow'], ['pdfPages', 'pdfFlow']]) if (reader[pages] === 'scroll') Object.assign(reader, { [pages]: 'auto', [flow]: 'vertical' })
         if (library) Object.assign(this, { folders: library.folders ?? [], shelves: library.shelves ?? [], books: library.books ?? [], goneShelves: library.goneShelves ?? {} })
         this.states = states ?? {}
         this.#index()
@@ -187,12 +196,22 @@ class Store extends EventTarget {
     }
 
     // ---- shelves people make themselves
-    addShelf(name) {
-        const shelf = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name.trim(), u: Date.now() }
+    addShelf(name, colour) {
+        const shelf = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name.trim(), ...(colour && { c: colour }), u: Date.now() }
         this.shelves.push(shelf)
         this.#save('library')
         this.#emit('books')
         return shelf
+    }
+    /** '#rrggbb', or nothing for a label without a colour. */
+    colourShelf(id, colour) {
+        const shelf = this.shelves.find(s => s.id === id)
+        if (!shelf) return
+        if (colour) shelf.c = colour
+        else delete shelf.c
+        shelf.u = Date.now()
+        this.#save('library')
+        this.#emit('books')
     }
     renameShelf(id, name) {
         const shelf = this.shelves.find(s => s.id === id)

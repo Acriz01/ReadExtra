@@ -44,7 +44,7 @@ const termScore = (keys, term) => {
 /**
  * Find books by any part of the title, author, file name or folder. Several
  * words may come in any order. When nothing matches, letters may be skipped,
- * so 「銀漂指」 still finds 「銀河漂流指南」.
+ * so 「三演」 still finds 「三國演義」.
  */
 export const searchBooks = (books, query) => {
     const terms = queryTerms(query)

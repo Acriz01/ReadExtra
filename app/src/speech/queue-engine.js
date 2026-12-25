@@ -1,5 +1,5 @@
 // Speaks a queue of sentences one after another. Subclasses only have to say
-// one sentence; keeping the place, pausing and refilling is done here.
+// some text; keeping the place, pausing and refilling is done here.
 //
 // Events: position { s, i }, state { playing }, need, end, error { message }
 const LOW = 40
@@ -13,6 +13,8 @@ export class QueueEngine extends EventTarget {
     #run = 0
     #finished = false
     #waiting = null
+    /** How many letters are said in one go; 0 means one sentence at a time. */
+    most = 0
     emit(name, detail) { this.dispatchEvent(new CustomEvent(name, { detail })) }
 
     start({ items, at, rate, voice }) {
@@ -31,6 +33,18 @@ export class QueueEngine extends EventTarget {
     finish() { this.#finished = true; this.#waiting?.(); this.#waiting = null }
     get remaining() { return this.#items.length - this.#at }
     peek(ahead = 1) { return this.#items[this.#at + ahead]?.t }
+    // sentences of one chapter that are said together, and whether more could still join them
+    #group(from) {
+        const first = this.#items[from], list = []
+        let length = 0
+        for (let i = from; ; i++) {
+            const item = this.#items[i]
+            if (!item) return { list, open: !this.#finished }
+            if (list.length && (item.s !== first.s || length + item.t.length > this.most)) return { list, open: false }
+            list.push(item)
+            length += item.t.length
+        }
+    }
 
     async #loop() {
         const run = ++this.#run
@@ -43,7 +57,21 @@ export class QueueEngine extends EventTarget {
                 continue
             }
             this.emit('position', { s: item.s, i: item.i })
-            try { await this.say(item.t) }
+            const base = this.#at, { list } = this.#group(base)
+            const next = list.length && this.#items[base + list.length] ? this.#group(base + list.length) : null
+            try {
+                await this.say(list.map(({ t }) => t), {
+                    // the voice has come to sentence k of these
+                    reached: k => {
+                        const now = list[k]
+                        if (run !== this.#run || !now || base + k <= this.#at) return
+                        this.#at = base + k
+                        this.emit('position', { s: now.s, i: now.i })
+                    },
+                    // what comes after them, once that is certain
+                    next: next && !next.open ? next.list.map(({ t }) => t) : null,
+                })
+            }
             catch (error) {
                 if (run !== this.#run) return
                 this.pause()
@@ -51,7 +79,7 @@ export class QueueEngine extends EventTarget {
                 return
             }
             if (run !== this.#run) return
-            this.#at++
+            this.#at = base + list.length
         }
     }
     resume() {

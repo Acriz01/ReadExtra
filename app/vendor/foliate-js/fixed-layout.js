@@ -3,7 +3,7 @@ const parseViewport = str => str
     ?.filter(x => x)
     ?.map(x => x.split('=').map(x => x.trim()))
 
-const getViewport = (doc, viewport) => {
+export const getViewport = (doc, viewport) => { // ReadExtra: also used by src/ui/strip.js
     // use `viewBox` for SVG
     if (doc.documentElement.localName === 'svg') {
         const [, , width, height] = doc.documentElement
@@ -242,12 +242,20 @@ export class FixedLayout extends HTMLElement {
             }
             return arr
         }, [{}])
+            // ReadExtra: a page without another next to it, such as the cover, stands in the middle
+            .map(spread => spread.left && spread.right || spread.center ? spread : { center: spread.left ?? spread.right })
     }
     get index() {
         const spread = this.#spreads[this.#index]
         const section = spread?.center ?? (this.#side === 'left'
             ? spread.left ?? spread.right : spread.right ?? spread.left)
         return this.book.sections.indexOf(section)
+    }
+    // ReadExtra: all pages on screen, not only the one that is counted
+    get shown() {
+        const { left, right, center } = this.#spreads[this.#index] ?? {}
+        const list = center || this.#portrait ? [this.index] : [left, right].filter(Boolean).map(section => this.book.sections.indexOf(section))
+        return list.sort((a, b) => a - b)
     }
     #reportLocation(reason) {
         this.dispatchEvent(new CustomEvent('relocate', { detail:
@@ -313,6 +321,7 @@ export class FixedLayout extends HTMLElement {
     }
     destroy() {
         this.#observer.unobserve(this)
+        this.#index = -1 // ReadExtra
     }
 }
 

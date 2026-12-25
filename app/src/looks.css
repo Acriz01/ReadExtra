@@ -72,9 +72,9 @@
 [data-style=glass] .sheet { --frost: 24px; background: var(--strong); border-radius: 28px; }
 [data-style=glass] .sheet > header { padding: 16px 16px 8px 26px; }
 [data-style=glass] .sheet-body { padding-inline: 24px; }
-[data-style=glass] :is(.settings.cards section, .help-card, .help-card summary, .settings.cards section > .link:only-child) { border-radius: 20px; }
-[data-style=glass] :is(.settings.cards section, .help-card, .download) { border-color: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), 0 1px 4px rgb(20 35 55 / .06); }
-[data-style=glass][data-theme=dark] :is(.settings.cards section, .help-card, .download) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
+[data-style=glass] :is(.settings.cards section, .group, .help-card, .help-card summary, .settings.cards section > .link:only-child) { border-radius: 20px; }
+[data-style=glass] :is(.settings.cards section, .group, .help-card, .download) { border-color: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), 0 1px 4px rgb(20 35 55 / .06); }
+[data-style=glass][data-theme=dark] :is(.settings.cards section, .group, .help-card, .download) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
 [data-style=glass] :is(.style-card, .download, .caution) { border-radius: 16px; }
 [data-style=glass] .style-view { border-radius: 11px; }
 [data-style=glass] :is(.choice, .stepper, .field) { border-radius: 14px; }
@@ -189,10 +189,10 @@
 [data-style=kraft] :is(.brand, .title-row h1, .sheet h2, .panel h2, .welcome h1) { font-family: var(--title); }
 [data-style=kraft] .title-row h1, [data-style=kraft] .sheet h2 { font-size: 23px; }
 [data-style=kraft] .brand { font-size: 24px; }
-[data-style=kraft] :is(.nav-group, .resume, .settings.cards section, .help-card, .empty, .welcome) { position: relative; padding: 9px; border: 1px solid var(--line); border-radius: 3px; background: rgb(255 246 224 / .3); outline: 1px solid var(--line); outline-offset: -5px; }
-[data-style=kraft][data-theme=dark] :is(.nav-group, .resume, .settings.cards section, .help-card, .empty, .welcome) { background: rgb(255 224 180 / .045); }
+[data-style=kraft] :is(.nav-group, .resume, .settings.cards section, .group, .help-card, .empty, .welcome) { position: relative; padding: 9px; border: 1px solid var(--line); border-radius: 3px; background: rgb(255 246 224 / .3); outline: 1px solid var(--line); outline-offset: -5px; }
+[data-style=kraft][data-theme=dark] :is(.nav-group, .resume, .settings.cards section, .group, .help-card, .empty, .welcome) { background: rgb(255 224 180 / .045); }
 [data-style=kraft] .nav-group + .nav-group { margin-top: 12px; }
-[data-style=kraft] .settings.cards section { padding: 17px 19px; }
+[data-style=kraft] .settings.cards section { padding: 17px 19px; } [data-style=kraft] .group { padding: 9px 16px; }
 [data-style=kraft] .resume { padding: 15px 20px 15px 16px; }
 [data-style=kraft] .help-card { padding: 5px; }
 [data-style=kraft] :is(.empty, .welcome) { padding: 30px; margin-top: 14px; }
@@ -234,7 +234,7 @@
 [data-style=ink] .nav-group { padding: 6px; background: rgb(250 248 240 / .58); border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
 [data-style=ink][data-theme=dark] .nav-group { background: rgb(30 33 35 / .7); }
 [data-style=ink] .nav-group + .nav-group { margin-top: 12px; }
-[data-style=ink] :is(.nav-item, .btn, .icon-btn, .search, .resume, .field, .choice, .stepper, .menu-item, .settings.cards section, .help-card, .help-card summary, .style-card, .sheet, .menu, .popup, .speech-bar) { border-radius: 2px; }
+[data-style=ink] :is(.nav-item, .btn, .icon-btn, .search, .resume, .field, .choice, .stepper, .menu-item, .settings.cards section, .group, .help-card, .help-card summary, .style-card, .sheet, .menu, .popup, .speech-bar) { border-radius: 2px; }
 [data-style=ink] .nav-item[aria-current] { background: var(--indigo); color: var(--on-indigo); font-weight: 500; }
 [data-style=ink] .nav-item[aria-current] em { color: inherit; }
 [data-style=ink] :is(.search, .resume) { background: rgb(250 248 240 / .78); }
@@ -270,7 +270,7 @@
 [data-style=dots] .library { background-color: var(--paper); }
 [data-style=dots] .side { background: none; border-right: 2px solid var(--ink); }
 [data-style=dots] .brand { padding: 10px 12px 18px; color: var(--ink); } 
-[data-style=dots] :is(.nav-group, .resume, .settings.cards section, .help-card, .download, .empty, .welcome) { border: 1px solid var(--ink); border-radius: 0; background-color: var(--card); }
+[data-style=dots] :is(.nav-group, .resume, .settings.cards section, .group, .help-card, .download, .empty, .welcome) { border: 1px solid var(--ink); border-radius: 0; background-color: var(--card); }
 [data-style=dots] .nav-group { padding: 5px; } [data-style=dots] .nav-group + .nav-group { margin-top: 11px; }
 [data-style=dots] :is(.empty, .welcome) { padding: 26px; margin-top: 14px; }
 [data-style=dots] :is(.nav-item, .btn, .icon-btn, .search, .field, .choice, .stepper, .stepper > button, .menu-item, .help-card summary, .style-card, .style-view, .cover, .box, .sheet, .menu, .popup, .speech-bar, .notice, .caution, .toast, .switch, .switch::after, .read-bar, .link, .toast button) { border-radius: 0 !important; }
@@ -364,7 +364,7 @@
 [data-style=mac] :is(.empty, .welcome) { padding: 30px; border-radius: 28px; background: var(--raised); box-shadow: var(--rim), var(--lift); } [data-style=mac] .empty { margin-top: 12px; } [data-style=mac] .notice { border-radius: 16px; }
 [data-style=mac] .scrim { background: rgb(15 28 48 / .16); }
 [data-style=mac] .sheet { position: relative; --in: 15px; --frost: 9px; --core: var(--strong); border-radius: 34px; } [data-style=mac] .sheet > header { padding: 19px 19px 9px 29px; } [data-style=mac] .sheet-body { padding-inline: 27px; }
-[data-style=mac] :is(.settings.cards section, .help-card, .help-card summary, .settings.cards section > .link:only-child, .download) { border-radius: 21px; } [data-style=mac] :is(.settings.cards section, .help-card, .download) { border-color: transparent; box-shadow: inset 0 0 0 .8px rgb(255 255 255 / .55); } [data-style=mac][data-theme=dark] :is(.settings.cards section, .help-card, .download) { box-shadow: inset 0 0 0 .8px rgb(255 255 255 / .12); }
+[data-style=mac] :is(.settings.cards section, .group, .help-card, .help-card summary, .settings.cards section > .link:only-child, .download) { border-radius: 21px; } [data-style=mac] :is(.settings.cards section, .group, .help-card, .download) { border-color: transparent; box-shadow: inset 0 0 0 .8px rgb(255 255 255 / .55); } [data-style=mac][data-theme=dark] :is(.settings.cards section, .group, .help-card, .download) { box-shadow: inset 0 0 0 .8px rgb(255 255 255 / .12); }
 [data-style=mac] :is(.style-card, .caution) { border-radius: 17px; } [data-style=mac] .style-view { border-radius: 12px; } [data-style=mac] :is(.choice, .stepper, .field) { border-radius: 18px; }
 [data-style=mac] .choice:not(.swatch)[aria-checked=true] { background: var(--indigo); color: var(--on-indigo); }
 [data-style=mac] .help .search { height: 46px; border: 0; border-radius: 23px; background: var(--raised); backdrop-filter: blur(16px); box-shadow: var(--rim), 0 4px 14px rgb(15 30 55 / .12); }
@@ -443,7 +443,7 @@
 [data-style=win7] .sheet > header { position: relative; height: 40px; padding: 0 74px 0 9px; } [data-style=win7] .sheet h2 { font-size: 16px; font-weight: 400; color: var(--on-glass); text-shadow: var(--glow); }
 [data-style=win7] .sheet > header .icon-btn { position: absolute; top: 0; right: 0; width: 52px; height: 24px; border: 1px solid rgb(70 14 6 / .8); border-top: 0; border-radius: 0 0 5px 5px; color: #fff; background: linear-gradient(#eba79c, #d35f4a 48%, #b42f17 52%, #d8674a); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .42); } [data-style=win7] .sheet > header .icon-btn:hover { background: linear-gradient(#fbc3ba, #f0705a 48%, #dc3214 52%, #ff8f6a); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), 0 0 11px rgb(255 90 50 / .9); } [data-style=win7] .sheet > header .icon { width: 16px; height: 16px; stroke-width: 3.4; filter: drop-shadow(0 0 1px rgb(0 0 0 / .75)); }
 [data-style=win7] .sheet-body { padding: 18px 20px 20px; background: var(--surface); border: 1px solid var(--edge); } [data-style=win7] .sheet > footer { background: var(--paper); border: 1px solid var(--edge); border-top: 0; padding: 11px 16px; }
-[data-style=win7] :is(.settings.cards section, .help-card, .help-card summary, .settings.cards section > .link:only-child, .download, .caution, .notice, .field, .style-card, .style-view) { border-radius: 3px; } [data-style=win7] .settings.cards section { background: var(--paper); } [data-style=win7] :is(.settings h3, .help-group h3) { color: var(--head); font-weight: 400; font-size: 15px; }
+[data-style=win7] :is(.settings.cards section, .group, .help-card, .help-card summary, .settings.cards section > .link:only-child, .download, .caution, .notice, .field, .style-card, .style-view) { border-radius: 3px; } [data-style=win7] .settings.cards section { background: var(--paper); } [data-style=win7] :is(.settings h3, .help-group h3) { color: var(--head); font-weight: 400; font-size: 15px; }
 [data-style=win7] .help .search { top: -18px; box-shadow: 0 0 0 5px var(--surface), inset 0 1px 2px rgb(0 20 50 / .22); background: var(--surface); height: 36px; } [data-style=win7] .stepper { gap: 4px; border: 0; }
 [data-style=win7] .field { border-color: #9aa5b1; box-shadow: inset 0 1px 2px rgb(0 20 50 / .16); }
 [data-style=win7] .switch { height: 25px; border-radius: 4px; border: 1px solid var(--key-line); background: linear-gradient(#c3c8cd, #dfe3e7); box-shadow: inset 0 1px 3px rgb(0 0 0 / .32); } [data-style=win7] .switch::after { top: 0; left: 0; width: 22px; height: 23px; border-radius: 3px; background: var(--key); box-shadow: inset 0 0 0 1px var(--shine), 0 0 0 1px var(--key-line); } [data-style=win7] .switch[aria-checked=true] { background: var(--go); } [data-style=win7] .delete-switch.on .switch { background: linear-gradient(#f3a497, #cf3a20); }
@@ -468,3 +468,14 @@
     [data-style=win7] .sheet { border-radius: 7px 7px 0 0; padding-bottom: 0; } [data-style=win7] .sheet > header { height: 44px; } [data-style=win7] .sheet > header .icon-btn { width: 60px; height: 32px; }
 }
 @media (prefers-reduced-transparency: reduce) { [data-style=mac] { --core: #f7f9fb; --strong: #f7f9fb; --surface: #fff; --raised: #fff; --card: #fff; } [data-style=mac][data-theme=dark] { --core: #242c35; --strong: #242c35; --surface: #1c232b; --raised: #242c35; --card: #2b343f; } }
+
+/* ---- the arrows beside the page ---------------------------------------- */
+[data-style=glass] .turn-arrow, [data-style=mac] .turn-arrow { border: 0; background: var(--raised); backdrop-filter: blur(9px) saturate(1.5); box-shadow: var(--rim, inset 0 0 0 1px rgb(255 255 255 / .5)), 0 3px 12px rgb(20 35 55 / .16); }
+[data-style=win7] .turn-arrow { width: 38px; height: 62px; border-radius: 4px; border: 1px solid var(--key-line, #8c9aa8); background: var(--key, linear-gradient(#f6f8fa, #dfe5eb)); }
+[data-style=dots] .turn-arrow { border-radius: 0; border: 1px solid var(--ink); background: var(--card); }
+:is([data-style=kraft], [data-style=ink]) .turn-arrow { border-radius: 3px; height: 66px; }
+
+/* while several books are chosen: the coloured bar needs readable buttons and a solid search field */
+:is([data-style=wood], [data-style=kraft], [data-style=ink], [data-style=dots], [data-style=plain]) .bar.selecting :is(.btn, .icon-btn, .chosen, .picking) { color: var(--on-indigo); text-shadow: none; }
+:is([data-style=wood], [data-style=kraft]) .bar.selecting .search { background: var(--list, var(--surface)); }
+:is([data-style=wood], [data-style=kraft]) .bar.selecting .search .icon-btn { color: var(--ink); }
