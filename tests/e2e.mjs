@@ -133,7 +133,7 @@ await check('a started book shows how far it has been read', async () => {
 })
 await check('styles: all can be chosen and are kept; the guide is found by typing', async () => {
     for (const [name, style] of [['木書櫃', 'wood'], ['牛皮紙', 'kraft'], ['水墨', 'ink'], ['點陣螢幕', 'dots'], ['簡潔', 'plain'], ['Win7 風格', 'win7'], ['Mac 風格', 'mac'], ['預設', 'glass']]) {
-        await page.click('.nav-foot >> text=設定'); await page.click(`.style-card >> text=${name}`)
+        await page.click('.nav-group >> text=介面風格'); await page.click(`.style-card >> text=${name}`)
         assert.equal(await page.evaluate(() => document.documentElement.dataset.style), style); assert.equal(await page.evaluate(() => readextra.store.settings.style), style)
         await page.keyboard.press('Escape')
         assert.equal(await page.evaluate(() => { const { scrollWidth, clientWidth } = document.querySelector('.shelf'); return scrollWidth - clientWidth }), 0, style)

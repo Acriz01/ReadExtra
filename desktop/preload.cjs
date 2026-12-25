@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('rxDesktop', {
     os: process.platform,
     save: (name, text) => ipcRenderer.sendSync('save', name, text),
     remove: name => ipcRenderer.sendSync('remove', name),
+    saveLog: text => ipcRenderer.invoke('save-log', text),
     saveCover: (id, base64) => ipcRenderer.invoke('save-cover', id, base64),
     deleteCovers: ids => ipcRenderer.invoke('delete-covers', ids),
     pickFolder: title => ipcRenderer.invoke('pick-folder', title),

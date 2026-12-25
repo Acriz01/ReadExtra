@@ -1,7 +1,8 @@
 // The library and everything the app remembers. Kept in three small files:
 // settings, the list of books, and per-book reading state.
 import { platform } from './platform/index.js'
-import { mergeScan } from './library/merge.js'
+import { mergeScan, newBooks } from './library/merge.js'
+import { log, seconds } from './log.js'
 import { isInside } from './library/files.js'
 
 const phone = platform.kind === 'android'
@@ -31,6 +32,7 @@ class Store extends EventTarget {
     #byId = new Map()
     #dirty = new Set()
     #timer
+    #waiting = 0
     #scanning = null
     #again = false
     /** Grows with every change to books and what is remembered about them. */
@@ -61,10 +63,13 @@ class Store extends EventTarget {
         this.#dirty.add(what)
         if (what !== 'settings') this.changes++
         clearTimeout(this.#timer)
-        this.#timer = setTimeout(() => this.flush(), soon)
+        // changes that never stop, as with thousands of new books, must be saved as well
+        this.#waiting ||= Date.now()
+        this.#timer = setTimeout(() => this.flush(), Math.min(soon, Math.max(0, this.#waiting + 20000 - Date.now())))
     }
     flush() {
         clearTimeout(this.#timer)
+        this.#waiting = 0
         const { folders, shelves, books, goneShelves } = this
         for (const what of this.#dirty) platform.save(`${what}.json`, {
             settings: this.settings, library: { version: 1, folders, shelves, books, goneShelves }, states: this.states,
@@ -91,7 +96,13 @@ class Store extends EventTarget {
         this.folders.push(...fresh)
         this.#save('library')
         platform.watch(this.folders)
-        return this.refresh()
+        // the folder is there at once, its books follow
+        for (const path of fresh) this.reading.add(path)
+        this.#first = [...fresh, ...this.#first]
+        const done = this.refresh(true)
+        this.#emit('books')
+        await done
+        return { added: this.books.filter(book => fresh.some(path => isInside(book.p, path))).length }
     }
     /** Takes a folder off the list; the files stay untouched. Returns an undo function. */
     removeFolder(path) {
@@ -136,14 +147,46 @@ class Store extends EventTarget {
         return { deleted: deleted.length, failed: failed.map(({ p, reason }) => ({ id: books.find(book => book.p === p)?.id, reason })) }
     }
 
-    /** Brings the library in line with the folders. Never asks anything. */
-    async refresh() {
-        if (this.#scanning) { this.#again = true; return this.#scanning }
+    /** Folders whose books are not known yet. */
+    reading = new Set()
+    #first = []
+    /** Reads one folder. `answers` keeps them, so that each is read only once. */
+    async #read(path, answers) {
+        const since = performance.now()
+        const { roots: [root], files } = await platform.scan([path])
+        answers.set(path, { root, files })
+        log(`folder ${path}: ${root.ok ? files.length + ' books' : 'cannot be read'}, ${seconds(since)}`)
+        this.reading.delete(path)
+        if (!root.ok || !this.folders.includes(path)) return
+        const fresh = newBooks(this.books, files)
+        if (!fresh.length) return 0
+        this.books = [...fresh, ...this.books]
+        this.#index()
+        this.#save('library')
+        return fresh.length
+    }
+    /**
+     * Brings the library in line with the folders. Never asks anything. Folders
+     * are read one after the other, and new books show up after each of them.
+     * `joined` means that a folder was added, which a running scan takes along.
+     */
+    async refresh(joined) {
+        if (this.#scanning) { if (!joined) this.#again = true; return this.#scanning }
         const work = async () => {
             let total = { added: 0, removed: 0 }
             do {
                 this.#again = false
-                const scan = await platform.scan(this.folders)
+                const answers = new Map()
+                for (;;) {
+                    const path = [...this.#first, ...this.folders].find(folder => !answers.has(folder) && this.folders.includes(folder))
+                    if (!path) break
+                    this.#first = this.#first.filter(folder => folder !== path)
+                    const fresh = await this.#read(path, answers)
+                    total.added += fresh ?? 0
+                    this.#emit('books')
+                }
+                const list = this.folders.map(folder => answers.get(folder)).filter(Boolean)
+                const scan = { roots: list.map(({ root }) => root), files: list.flatMap(({ files }) => files) }
                 // permission taken away looks like empty folders on Android
                 if (!platform.hasAccess()) for (const root of scan.roots) root.ok = false
                 const { books, added, removed, changed } = mergeScan(this.books, scan)
@@ -160,7 +203,7 @@ class Store extends EventTarget {
             } while (this.#again)
             return total
         }
-        this.#scanning = work().finally(() => { this.#scanning = null; this.#emit('scan', false) })
+        this.#scanning = work().finally(() => { this.#scanning = null; this.reading.clear(); this.#emit('scan', false) })
         this.#emit('scan', true)
         return this.#scanning
     }

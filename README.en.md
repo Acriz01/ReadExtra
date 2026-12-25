@@ -2,10 +2,10 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.4.0.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.4.1.
 
 > [!WARNING]
-> **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues).
+> **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues). You can attach the file from Settings → Advanced → Problem log. It names folders and book files, so look it over first.
 
 **[Web page with pictures and downloads](https://acriz01.github.io/ReadExtra/en.html)**
 
@@ -33,7 +33,7 @@ To update, replace the old program on Windows and Mac, or install the new APK on
 Windows (in PowerShell):
 
 ```powershell
-$v = "0.4.0"
+$v = "0.4.1"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS (in Terminal):
 
 ```sh
-v=0.4.0
+v=0.4.1
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,11 +58,11 @@ npm run packs   # the built-in Chinese and English translation, optional
 npm start
 ```
 
-Change `0.4.0` to get another version. For Android, use the APK above.
+Change `0.4.1` to get another version. For Android, use the APK above.
 
 ## How to use it
 
-1. Choose the folder with your books. You only do this once.
+1. Choose the folder with your books. You only do this once. If your books are in several places, such as a tablet and its memory card, press “Add a folder” at the side.
 2. New books show up by themselves and deleted ones disappear. The desktop app notices changes at once. The phone checks whenever you return to the library, or when you pull the list down.
 3. Open a book and read.
 
@@ -84,7 +84,7 @@ Every book you have opened shows a clear bar and a percentage on its cover. “R
 
 ### Styles
 
-Settings → Style offers the standard look (glass cards over a cover printed in dots), Mac style, Win7 style, plain, wooden bookcase, kraft paper, ink wash and dot matrix, each in light and dark. The globe at the bottom of the side list changes the language.
+“Style” at the side, under “Browse”, offers the standard look (glass cards over a cover printed in dots), Mac style, Win7 style, plain, wooden bookcase, kraft paper, ink wash and dot matrix, each in light and dark. The globe at the bottom of the side list changes the language.
 
 ### Turning pages
 
@@ -215,3 +215,11 @@ To write your own, see [docs/PLUGINS.md](docs/PLUGINS.md) (in Chinese).
 ## Development
 
 Structure, tests and packaging: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (in Chinese).
+
+## License
+
+Copyright (C) 2026 Acriz Lu
+
+ReadExtra is released under the [GNU General Public License, version 3 (GPL-3.0)](LICENSE). You may use, change and share it freely. If you share a changed version, its source code must be available under the same terms. There is no warranty.
+
+The open-source components it uses have licenses of their own, listed in [THIRD-PARTY.txt](THIRD-PARTY.txt).

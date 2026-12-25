@@ -23,10 +23,29 @@ final class Files {
     private static final Set<String> BOOKS = new HashSet<>(Arrays.asList(
             "epub", "pdf", "txt", "mobi", "azw", "azw3", "prc", "fb2", "fbz", "cbz"));
 
+    // asking whether these are folders costs a visit to the disk each, and there can be thousands on a memory card
+    private static final Set<String> OTHER = new HashSet<>(Arrays.asList(
+            "jpg", "jpeg", "png", "gif", "webp", "heic", "dng", "mp4", "mkv", "mov", "avi", "webm", "mp3", "flac", "m4a", "ogg", "opus", "wav",
+            "zip", "rar", "7z", "apk", "html", "css", "js", "json", "xml", "db", "log", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "srt", "ass", "lrc"));
+    private static boolean isOther(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot > 0 && OTHER.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT));
+    }
+
     static final class Found {
         final String path;
         final long size, modified;
         Found(File file) { path = file.getPath(); size = file.length(); modified = file.lastModified(); }
+    }
+
+    /**
+     * Where the window and the frames in it may go. Android asks about frames as
+     * well: the pages of a book are shown in one, from an address that the app
+     * itself made ("blob:"). Everything outside the app stays out of reach.
+     */
+    static boolean mayShow(String url, boolean wholeWindow, String origin) {
+        if (url.equals(origin) || url.startsWith(origin + "/")) return true;
+        return !wholeWindow && (url.startsWith("blob:" + origin + "/") || url.equals("about:blank") || url.equals("about:srcdoc"));
     }
 
     static boolean isBook(String name) {
@@ -53,7 +72,7 @@ final class Files {
                 // on a whole phone, tiny text files are logs and licences, not books
                 if (size == 0 || wholePhone && size < 10240 && name.toLowerCase(Locale.ROOT).endsWith(".txt")) continue;
                 out.add(new Found(file));
-            } else if (depth < 24 && file.isDirectory()) {
+            } else if (depth < 24 && !isOther(name) && file.isDirectory()) {
                 if (depth == 0 && wholePhone && name.equals("Android")) continue;
                 File[] children = file.listFiles();
                 if (children != null) walk(file, children, wholePhone, depth + 1, out);

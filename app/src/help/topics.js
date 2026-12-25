@@ -30,7 +30,7 @@ export const TOPICS = [
         { id: 'speech', icon: 'speak' },
     ] },
     { group: 'look', items: [
-        { id: 'style', icon: 'palette', go: 'settings' },
+        { id: 'style', icon: 'palette', go: 'styles' },
         { id: 'language', icon: 'globe', go: 'languages' },
         { id: 'keys', icon: 'keyboard', on: 'desktop' },
     ] },
@@ -43,6 +43,7 @@ export const TOPICS = [
         { id: 'missing', icon: 'all' },
         { id: 'broken', icon: 'warn' },
         { id: 'silent', icon: 'speak' },
+        { id: 'report', icon: 'history', go: 'log' },
         { id: 'update', icon: 'refresh' },
     ] },
 ]

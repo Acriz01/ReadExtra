@@ -142,6 +142,12 @@ app.whenReady().then(() => {
         catch (error) { event.returnValue = String(error) }
     })
     ipcMain.on('remove', (event, name) => { try { backend.remove(name) } catch { /* gone already */ } event.returnValue = true })
+    ipcMain.handle('save-log', async (_, text) => {
+        const file = path.join(app.getPath('downloads'), `ReadExtra-log-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.txt`)
+        await fs.promises.writeFile(file, String(text))
+        shell.showItemInFolder(file)
+        return file
+    })
     ipcMain.handle('save-cover', (_, id, data) => backend.saveCover(id, data))
     ipcMain.handle('delete-covers', (_, ids) => backend.deleteCovers(ids))
     ipcMain.handle('pick-folder', async (_, title) => {

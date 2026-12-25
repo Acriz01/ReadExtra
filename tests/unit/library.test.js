@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mergeScan } from '../../app/src/library/merge.js'
+import { mergeScan, newBooks } from '../../app/src/library/merge.js'
 import { searchBooks } from '../../app/src/library/search.js'
 import { parseFileName } from '../../app/src/library/files.js'
 import { fold } from '../../app/src/text/normalize.js'
@@ -54,6 +54,11 @@ test('books of a folder taken off the list are removed', () => {
     assert.equal(mergeScan(books, { roots: [], files: [] }).books.length, 0)
 })
 
+test('new books are known at once, but one that may have been moved here waits for all folders', () => {
+    const books = start()
+    const list = newBooks(books, [file('E:\\新書.epub', 300, 1), file('E:\\三體 死神永生.epub', 200, 2), file('E:\\a.jpg', 5, 1), file(books[0].p, 100, 1)])
+    assert.deepEqual(list.map(b => b.t), ['新書'])
+})
 const find = (books, q) => searchBooks(books, q).map(b => b.t)
 test('search: partial, both scripts, any order, author, gaps', () => {
     const books = start()

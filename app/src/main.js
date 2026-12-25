@@ -13,10 +13,11 @@ import { themeOf } from './ui/reflow.js'
 import { closeTopLayer, copyText, h, sheet, toast } from './ui/dom.js'
 import { LibraryView } from './ui/library.js'
 import { Reader } from './ui/reader.js'
-import { applyAppearance, openAdvanced, openLanguages, openPacks, openPlugins, openSettings } from './ui/settings.js'
+import { applyAppearance, openAdvanced, openLanguages, openLog, openPacks, openPlugins, openSettings, openStyles } from './ui/settings.js'
 import { help, openHelp } from './ui/help.js'
 import { openSource } from './ui/source.js'
 import { addFolders } from './ui/folders.js'
+import { startLog } from './log.js'
 import version from '../../package.json'
 
 // toolbars lie over the page on touch devices and in very small windows
@@ -27,6 +28,7 @@ measure()
 addEventListener('resize', measure)
 
 const start = async () => {
+    await startLog(version.version)
     await store.init()
     setLanguage(store.settings.language)
     applyAppearance()
@@ -56,10 +58,10 @@ const start = async () => {
     const localise = () => { library.localise(); reader.localise() }
     const look = () => { library.render(); library.field.redraw() }
     const settings = () => openSettings({ version: version.version, onLanguage: localise, onLook: look })
-    Object.assign(help.places, { settings, advanced: openAdvanced, packs: openPacks, cloud: openCloud, plugins: openPlugins, languages: () => openLanguages(localise) })
+    Object.assign(help.places, { settings, advanced: openAdvanced, packs: openPacks, cloud: openCloud, plugins: openPlugins, log: openLog, styles: () => openStyles(look), languages: () => openLanguages(localise) })
     const library = new LibraryView({
         openBook, openSource: source => openSource(source, openBook),
-        openSettings: () => settings(), openLanguages: () => openLanguages(localise),
+        openSettings: () => settings(), openStyles: () => openStyles(look), openLanguages: () => openLanguages(localise),
         sources: () => plugins.sources(), commands: () => plugins.commands(),
         onShown: ids => indexer.prioritise(ids), onRestore: () => indexer.start(),
     })

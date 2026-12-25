@@ -1,7 +1,7 @@
 // Checks for turning, scrolling, comics, colours and choosing several books.
 // Usage: ELECTRON=/path/to/electron BOOKS=/folder/with/test/books node tests/e2e-reading.mjs [part of a name]
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync } from 'node:fs'
+import { appendFileSync, cpSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { launch } from './run.mjs'
@@ -169,6 +169,23 @@ await check('shelves have colours, in the list and on the books', async () => {
     assert.equal(await page.locator('.nav-item.labelled').first().evaluate(el => el.style.getPropertyValue('--label')), '#d64545'); assert.ok(await page.locator('.book .labels i').count() > 0)
     await page.locator('.nav-item.labelled').first().click({ button: 'right' }); await page.click('.menu >> text=顏色'); await page.locator('.label-colour').nth(6).click(); await page.keyboard.press('Escape')
     const { c } = await page.evaluate(() => readextra.store.shelves.at(-1)); assert.match(c, /^#[0-9a-f]{6}$/); assert.notEqual(c, '#d64545')
+})
+await check('a second folder is there at once, and its books follow', async () => {
+    const second = path.join(root, '..', '第二個資料夾'); cpSync(path.join(root, '小說/深海來信.epub'), path.join(second, '新的.epub'), { recursive: true }); appendFileSync(path.join(second, '新的.epub'), ' ')
+    // reading takes long, as on a memory card
+    await page.evaluate(() => { const real = globalThis.fetch; globalThis.slow = true; globalThis.fetch = async (url, ...rest) => { if (globalThis.slow && String(url).startsWith('/~scan')) await new Promise(r => setTimeout(r, 1500)); return real(url, ...rest) } })
+    // even while another round is running
+    await page.evaluate(p => { readextra.library.go({ view: 'folders' }); readextra.store.refresh(); readextra.store.addFolders([p]) }, second); await wait(150)
+    assert.equal(await page.locator('.rows .row').count(), 2); assert.match(await page.locator('.rows .row').nth(1).innerText(), /第二個資料夾[\s\S]*讀取中/)
+    await until(() => readextra.store.books.some(b => b.p.includes('第二個資料夾'))); await page.evaluate(() => { globalThis.slow = false }); await until(() => !readextra.store.scanning)
+    assert.match(await page.locator('.rows .row').nth(1).innerText(), /1$/); assert.equal(await page.locator('.rows .busy').count(), 0)
+    assert.deepEqual(await page.locator('.nav-group', { hasText: '瀏覽' }).locator('.nav-item').allInnerTexts(), ['按作者', '按資料夾', '按格式', '新增資料夾', '介面風格'])
+    assert.equal(await page.locator('.title-row .btn', { hasText: '新增資料夾' }).count(), 1)
+})
+await check('the problem log tells what happened', async () => {
+    await page.evaluate(() => console.warn('something odd', new Error('test'))); await page.click('.nav-foot >> text=設定'); await page.click('.sheet >> text=進階'); await page.click('.sheet >> text=問題紀錄')
+    const text = await page.locator('pre.log').innerText(); assert.match(text, /--- ReadExtra \d/); assert.match(text, /folder .+: \d+ books, [\d.]+ s/); assert.match(text, /something odd/)
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Escape')
 })
 assert.deepEqual(errors, [])
 void log

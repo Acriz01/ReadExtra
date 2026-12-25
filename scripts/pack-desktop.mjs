@@ -25,6 +25,8 @@ const [dir] = await packager({
     extendInfo: { CFBundleDocumentTypes: documents, CFBundleLocalizations: ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko', 'de', 'fr', 'es'], NSHumanReadableCopyright: 'Acriz Lu' },
 })
 await cp('THIRD-PARTY.txt', path.join(dir, 'THIRD-PARTY.txt'))
+// Electron keeps its own licence in LICENSE
+await cp('LICENSE', path.join(dir, 'LICENSE-ReadExtra.txt'))
 
 const target = `release/ReadExtra-${version}-${platform === 'darwin' ? 'mac' : platform === 'win32' ? 'win' : platform}`
 await rm(target, { recursive: true, force: true })

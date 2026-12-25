@@ -15,7 +15,7 @@ export const TEXTS = {
     safe: '你的書，只有你能動', safeList: [['平常不可能誤刪', '刪除書檔的功能預設關閉。要自己到設定裡打開，每次刪除還會再問一次。'], ['不收集任何資料', '沒有帳號、廣告和追蹤。'], ['只在三種時候連網', '下載翻譯模組、你打開的備份與同步、你安裝的外掛。']],
     download: '下載', version: '版本 {v}', size: '約 {n} MB', need: { win: 'Windows 10 以上，64 位元', mac: 'macOS 13 以上，M 系列晶片', apk: 'Android 8 以上' }, how: { win: '整個解壓縮，打開 ReadExtra.exe。', mac: '在 Mac 上解壓縮，打開 ReadExtra。', apk: '在手機上打開檔案，允許這個來源安裝應用程式。' },
     warn: '第一次打開出現警告？', warnText: 'ReadExtra 沒有購買微軟和蘋果的開發者憑證，所以系統會說不認識這個開發者。', warnList: ['Windows：按「其他資訊」，再按「仍要執行」。', 'Mac：到「系統設定 → 隱私權與安全性」，往下捲，按「強制打開」。'],
-    shell: '用指令下載', shellNote: 'Windows（PowerShell）', shellNote2: 'macOS（終端機）', all: '所有版本、外掛和翻譯模組', foot: '回報問題', langs: '介面有繁體中文、简体中文、English、日本語、한국어、Deutsch、Français、Español。', sample: '畫面中的書都是公共領域的作品，封面為示範而畫。', copy: '複製', copied: '已複製',
+    shell: '用指令下載', shellNote: 'Windows（PowerShell）', shellNote2: 'macOS（終端機）', all: '所有版本、外掛和翻譯模組', foot: '回報問題', license: '授權：GPL-3.0', langs: '介面有繁體中文、简体中文、English、日本語、한국어、Deutsch、Français、Español。', sample: '畫面中的書都是公共領域的作品，封面為示範而畫。', copy: '複製', copied: '已複製',
 },
 'zh-Hans': {
     title: 'ReadExtra：免费的电子书阅读器', about: '免费的本地电子书阅读器，支持 Windows、macOS 和 Android。可以读 EPUB、PDF、TXT、MOBI、AZW3，还能离线翻译和朗读。',
@@ -30,7 +30,7 @@ export const TEXTS = {
     safe: '你的书，只有你能动', safeList: [['平常不可能误删', '删除书籍文件的功能默认关闭。要自己到设置里打开，每次删除还会再问一次。'], ['不收集任何数据', '没有账号、广告和跟踪。'], ['只在三种时候联网', '下载翻译模块、你打开的备份与同步、你安装的插件。']],
     download: '下载', version: '版本 {v}', size: '约 {n} MB', need: { win: 'Windows 10 以上，64 位', mac: 'macOS 13 以上，M 系列芯片', apk: 'Android 8 以上' }, how: { win: '整个解压，打开 ReadExtra.exe。', mac: '在 Mac 上解压，打开 ReadExtra。', apk: '在手机上打开文件，允许此来源安装应用。' },
     warn: '第一次打开出现警告？', warnText: 'ReadExtra 没有购买微软和苹果的开发者证书，所以系统会说不认识这个开发者。', warnList: ['Windows：点“更多信息”，再点“仍要运行”。', 'Mac：到“系统设置 → 隐私与安全性”，向下滚动，点“仍要打开”。'],
-    shell: '用命令下载', shellNote: 'Windows（PowerShell）', shellNote2: 'macOS（终端）', all: '所有版本、插件和翻译模块', foot: '反馈问题', langs: '界面有繁體中文、简体中文、English、日本語、한국어、Deutsch、Français、Español。', sample: '画面中的书都是公共领域的作品，封面为演示而画。', copy: '复制', copied: '已复制',
+    shell: '用命令下载', shellNote: 'Windows（PowerShell）', shellNote2: 'macOS（终端）', all: '所有版本、插件和翻译模块', foot: '反馈问题', license: '许可证：GPL-3.0', langs: '界面有繁體中文、简体中文、English、日本語、한국어、Deutsch、Français、Español。', sample: '画面中的书都是公共领域的作品，封面为演示而画。', copy: '复制', copied: '已复制',
 },
 en: {
     title: 'ReadExtra: a free e-book reader', about: 'A free e-book reader for Windows, macOS and Android. Opens EPUB, PDF, TXT, MOBI and AZW3, translates offline and reads aloud.',
@@ -45,6 +45,6 @@ en: {
     safe: 'Your books are yours alone', safeList: [['Nothing deleted by mistake', 'Deleting files is off by default. You have to turn it on in the settings, and it still asks every time.'], ['Nothing collected', 'No accounts, no ads, no tracking.'], ['Online in three cases only', 'Downloading translation packs, the backup if you turn it on, and plugins you install.']],
     download: 'Download', version: 'Version {v}', size: 'about {n} MB', need: { win: 'Windows 10 or later, 64-bit', mac: 'macOS 13 or later, Apple silicon', apk: 'Android 8 or later' }, how: { win: 'Unzip the whole folder and open ReadExtra.exe.', mac: 'Unzip it on the Mac and open ReadExtra.', apk: 'Open the file on the phone and allow this source to install apps.' },
     warn: 'A warning the first time?', warnText: 'ReadExtra has no paid certificate from Microsoft or Apple, so the system says it does not know the developer.', warnList: ['Windows: press “More info”, then “Run anyway”.', 'Mac: open System Settings → Privacy & Security, scroll down and press “Open Anyway”.'],
-    shell: 'Download from the command line', shellNote: 'Windows (PowerShell)', shellNote2: 'macOS (Terminal)', all: 'All versions, plugins and translation packs', foot: 'Report a problem', langs: 'The app speaks 繁體中文, 简体中文, English, 日本語, 한국어, Deutsch, Français and Español.', sample: 'The books in the pictures are in the public domain. Their covers were drawn for this page.', copy: 'Copy', copied: 'Copied',
+    shell: 'Download from the command line', shellNote: 'Windows (PowerShell)', shellNote2: 'macOS (Terminal)', all: 'All versions, plugins and translation packs', foot: 'Report a problem', license: 'License: GPL-3.0', langs: 'The app speaks 繁體中文, 简体中文, English, 日本語, 한국어, Deutsch, Français and Español.', sample: 'The books in the pictures are in the public domain. Their covers were drawn for this page.', copy: 'Copy', copied: 'Copied',
 },
 }

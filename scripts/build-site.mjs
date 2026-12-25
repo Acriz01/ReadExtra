@@ -68,7 +68,7 @@ ${LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.code}" href="https://a
 <details class="fold"><summary>${T.shell}</summary><div><p>${T.shellNote}</p><div class="code"><pre>${esc(commands.win)}</pre></div><p>${T.shellNote2}</p><div class="code"><pre>${esc(commands.mac)}</pre></div></div></details>
 <p><a href="${REPO}/releases">${T.all}</a></p></div></section>
 </main>
-<footer><div class="card"><ul><li><a href="${REPO}">GitHub</a></li><li><a href="${REPO}/issues">${T.foot}</a></li></ul><p>${T.langs}</p><p>${T.sample}</p></div></footer>
+<footer><div class="card"><ul><li><a href="${REPO}">GitHub</a></li><li><a href="${REPO}/issues">${T.foot}</a></li><li><a href="${REPO}/blob/main/LICENSE">${T.license}</a></li></ul><p>${T.langs}</p><p>${T.sample}</p></div></footer>
 </div>
 <script id="texts" type="application/json">${JSON.stringify({ get: T.get, version: T.version, shot: T.shot, style: T.style, none: T.none, copy: T.copy, copied: T.copied }).replace(/</g, '\\u003c')}</script>
 <script src="assets/page.js" defer></script>

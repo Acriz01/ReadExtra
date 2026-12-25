@@ -132,7 +132,7 @@ public final class MainActivity extends Activity {
             return bridge.answer(uri);
         }
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            return !request.getUrl().toString().startsWith(ORIGIN);
+            return !Files.mayShow(request.getUrl().toString(), request.isForMainFrame(), ORIGIN);
         }
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             // out of memory: start the page again, the place in the book is saved

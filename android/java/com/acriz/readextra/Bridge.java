@@ -249,10 +249,23 @@ public final class Bridge {
                     else if (method.equals("fetch-to")) fetchTo(id, p);
                     else if (method.equals("sign-in")) signIn(id, p);
                     else if (method.equals("delete-files")) deleteFiles(id, p);
+                    else if (method.equals("save-log")) saveLog(id, p);
                     else throw new IOException("unknown call");
                 } catch (Exception e) { fail(id, e); }
             }
         });
+    }
+    /** The problem log as a text file in the downloads folder, where people find it. */
+    private void saveLog(int id, JSONObject p) throws Exception {
+        File folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        folder.mkdirs();
+        String time = new java.text.SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.ROOT).format(new java.util.Date());
+        File file = new File(folder, "ReadExtra-log-" + time + ".txt");
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(("Android " + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + "\n" + p.getString("text")).getBytes(StandardCharsets.UTF_8));
+        }
+        android.media.MediaScannerConnection.scanFile(activity, new String[] { file.getPath() }, null, null);
+        reply(id, new JSONObject().put("path", file.getPath()));
     }
     private static Map<String, String> headers(JSONObject p) throws JSONException {
         Map<String, String> out = new LinkedHashMap<>();

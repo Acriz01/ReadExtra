@@ -341,6 +341,7 @@ export class ReflowViewer extends EventTarget {
     zoomBy(factor) { if (this.canZoom) this.#view.renderer.zoom *= factor }
 
     #onLoad({ doc, index }) {
+        if (/^about:/.test(doc.URL)) console.warn('the chapter was not let in:', index, this.book.sections[index]?.id)
         if (this.book.pictures) makePage(doc)
         const vertical = /^vertical/.test(doc.defaultView.getComputedStyle(doc.body).writingMode)
         if (vertical !== this.#vertical) { this.#vertical = vertical; queueMicrotask(() => this.resize()) }

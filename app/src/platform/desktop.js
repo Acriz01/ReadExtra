@@ -8,6 +8,7 @@ export const desktop = rx && {
     os: { win32: 'windows', darwin: 'mac' }[rx.os] ?? 'linux',
     save: (name, value) => rx.save(name, JSON.stringify(value)),
     remove: rx.remove,
+    saveLog: rx.saveLog,
     saveCover: rx.saveCover,
     deleteCovers: rx.deleteCovers,
     pickFolders: rx.pickFolder,

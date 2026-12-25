@@ -40,6 +40,7 @@ export const android = rx && {
     os: 'android',
     save: (name, value) => rx.save(name, JSON.stringify(value)),
     remove: name => rx.remove(name),
+    saveLog: async text => (await call('save-log', { text })).path,
     saveCover: async (id, base64) => rx.saveCover(id, base64),
     deleteCovers: async ids => rx.deleteCovers(JSON.stringify(ids)),
     listFolders: async path => (await fetch('/~folders?' + new URLSearchParams({ p: path ?? '' }))).json(),

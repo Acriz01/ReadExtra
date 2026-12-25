@@ -4,6 +4,7 @@ import { store } from '../store.js'
 import { openFile, platform } from '../platform/index.js'
 import { isPDF, openBook } from '../book/open.js'
 import { dirName } from '../library/files.js'
+import { log, seconds } from '../log.js'
 import { getConverter } from '../text/convert.js'
 import { Speech, speaks } from '../speech/index.js'
 import { ask, button, choices, compact, copyText, h, iconButton, menu, pushLayer, stepper, toast, toggle } from './dom.js'
@@ -95,6 +96,7 @@ export class Reader {
         this.transient = transient
         this.kind = book.f === 'PDF' ? 'pdf' : 'reflow'
         this.#tab = 'toc'
+        const since = performance.now()
         this.title.textContent = book.t
         this.el.classList.add('open', 'loading', 'fresh')
         clearTimeout(this.freshTimer)
@@ -125,12 +127,13 @@ export class Reader {
                 password: wrong => ask(t('pdf.password'), { type: 'password', hint: wrong ? t('pdf.wrong') : book.t }),
             })
             if (job !== this.#opening) return viewer.destroy()
+            log(`opened ${book.p} (${Math.round(book.s / 1024)} KB), ${seconds(since)}`)
             // on a phone the arrows lie over the text, so they only show the way at first
             if (compact()) this.freshTimer = setTimeout(() => this.el.classList.remove('fresh'), 5000)
             if (state.rtl === undefined && viewer.rtl && (pdf || viewer.isComic)) store.setState(book.id, { rtl: true })
         } catch (error) {
             if (job !== this.#opening) return
-            console.warn(error)
+            console.warn(book.p, error)
             viewer?.destroy()
             this.viewer = null
             return this.#failed(error)

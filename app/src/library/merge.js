@@ -15,6 +15,20 @@ const rootOf = (path, roots) => roots
     .filter(root => isInside(path, root.path))
     .sort((a, b) => b.path.length - a.path.length)[0]
 
+/**
+ * The books of one folder that are certainly new, to be shown while the other
+ * folders are still being read. Files that may have been moved here from
+ * somewhere else are left to mergeScan, which knows about all folders.
+ */
+export const newBooks = (books, files, now = Date.now()) => {
+    const paths = new Set(books.map(book => book.p)), sizes = new Set(books.map(book => book.s))
+    return files.filter(file => known.has(extOf(file.p)) && file.s > 0 && !paths.has(file.p) && !sizes.has(file.s)).map((file, i) => makeBook(file, now - i))
+}
+const makeBook = (file, added) => {
+    const { title, author } = parseFileName(file.p)
+    return { id: newId(), p: file.p, s: file.s, m: file.m, f: FORMATS[extOf(file.p)], t: title, a: author, added, iv: 0 }
+}
+
 export const mergeScan = (books, scan, now = Date.now()) => {
     const files = new Map()
     for (const file of scan.files) if (known.has(extOf(file.p)) && file.s > 0) files.set(file.p, file)
@@ -57,13 +71,7 @@ export const mergeScan = (books, scan, now = Date.now()) => {
         changed = true
     }
 
-    const added = fresh.map((file, i) => {
-        const { title, author } = parseFileName(file.p)
-        return {
-            id: newId(), p: file.p, s: file.s, m: file.m, f: FORMATS[extOf(file.p)],
-            t: title, a: author, added: now - i, iv: 0,
-        }
-    })
+    const added = fresh.map((file, i) => makeBook(file, now - i))
     return {
         books: [...added, ...kept], added, removed,
         changed: changed || added.length > 0 || removed.length > 0,

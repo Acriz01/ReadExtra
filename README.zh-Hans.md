@@ -2,10 +2,10 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.4.0。
+免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.4.1。
 
 > [!WARNING]
-> **这是早期版本**，功能只经过部分测试，使用时可能会遇到问题。遇到问题请到 [GitHub 反馈](https://github.com/Acriz01/ReadExtra/issues)。
+> **这是早期版本**，功能只经过部分测试，使用时可能会遇到问题。遇到问题请到 [GitHub 反馈](https://github.com/Acriz01/ReadExtra/issues)，可以附上“设置 → 高级 → 问题记录”存成的文件（内容包含文件夹和文件名，请先看过）。
 
 **[介绍与下载网页](https://acriz01.github.io/ReadExtra/zh-Hans.html)**
 
@@ -33,7 +33,7 @@
 Windows（在 PowerShell 执行）：
 
 ```powershell
-$v = "0.4.0"
+$v = "0.4.1"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS（在终端执行）：
 
 ```sh
-v=0.4.0
+v=0.4.1
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,11 +58,11 @@ npm run packs   # 内置的中英翻译模块，可以省略
 npm start
 ```
 
-把 `0.4.0` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
+把 `0.4.1` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
 
 ## 使用方式
 
-1. 打开后选择放书的文件夹，只需要选一次。
+1. 打开后选择放书的文件夹，只需要选一次。书放在好几个地方（例如平板和存储卡）时，按侧边的“添加文件夹”再加。
 2. 之后放进去的书会自动出现，删掉的书会自动消失。电脑版会自动检测；手机回到书库时会自动检查，也可以把清单往下拉来更新。
 3. 点书就能阅读。
 
@@ -84,7 +84,7 @@ ReadExtra 平常只读取书籍文件，不会修改或删除。只有两个例�
 
 ### 界面风格
 
-位置：设置 → 界面风格。有默认（玻璃卡片与点阵封面）、Mac 风格、Win7 风格、简洁、木书柜、牛皮纸、水墨和点阵屏幕八种，每种都有浅色和深色。界面语言可以按侧边下方的地球图标更换。
+位置：侧边的“浏览 → 界面风格”。有默认（玻璃卡片与点阵封面）、Mac 风格、Win7 风格、简洁、木书柜、牛皮纸、水墨和点阵屏幕八种，每种都有浅色和深色。界面语言可以按侧边下方的地球图标更换。
 
 ### 翻页
 
@@ -215,3 +215,11 @@ CBZ，以及每页一张图的 EPUB 和 PDF 都能读。想一路往下滚，选
 ## 开发
 
 项目结构、测试与打包方式请看 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+
+## 许可证
+
+Copyright (C) 2026 Acriz Lu
+
+ReadExtra 以 [GNU 通用公共许可证第 3 版（GPL-3.0）](LICENSE)发布。你可以自由使用、修改和分发；分发修改过的版本时，也要用同样的条款公开源代码。本程序不附带任何保证。
+
+使用到的开源组件各有自己的许可证，列在 [THIRD-PARTY.txt](THIRD-PARTY.txt)。

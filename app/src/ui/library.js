@@ -53,8 +53,8 @@ export class LibraryView {
     #resize = new ResizeObserver(() => this.#measure())
     #drawer = null
 
-    constructor({ openBook, openSettings, openLanguages, openSource, sources, commands, onShown, onRestore }) {
-        Object.assign(this, { openBook, openSettings, openLanguages, openSource, sources, commands, onShown, onRestore })
+    constructor({ openBook, openSettings, openStyles, openLanguages, openSource, sources, commands, onShown, onRestore }) {
+        Object.assign(this, { openBook, openSettings, openStyles, openLanguages, openSource, sources, commands, onShown, onRestore })
         this.search = h('input', {
             type: 'search', enterKeyHint: 'search', autocomplete: 'off', spellcheck: false,
             onInput: () => { this.query = this.search.value; this.#scroll.scrollTop = 0; this.render() },
@@ -152,8 +152,8 @@ export class LibraryView {
                 ({ icon: 'format', label: name, n, run: () => this.go({ view: 'format', name }) })).sort((a, b) => b.n - a.n) }
             case 'format': return { title: this.route.name, books: this.#sorted(books.filter(b => b.f === this.route.name)), up: true }
             case 'folders': return { title: t('nav.folders'), rows: store.folders.map(path => ({
-                icon: 'folder', label: baseName(path) || path, detail: path, n: books.filter(b => isInside(b.p, path)).length,
-                run: () => this.go({ view: 'folder', path }) })) }
+                icon: 'folder', label: baseName(path) || path, detail: path, n: books.filter(b => isInside(b.p, path)).length, busy: store.reading.has(path),
+                run: () => this.go({ view: 'folder', path }) })), addFolder: true }
             case 'folder': {
                 const { path } = this.route
                 const inside = books.filter(b => isInside(b.p, path))
@@ -187,7 +187,7 @@ export class LibraryView {
         this.el.classList.toggle('first-run', first)
         if (first) return this.#welcome()
         const content = this.content = this.#content()
-        const { title, books = [], rows = [], up, empty, shelf } = content
+        const { title, books = [], rows = [], up, empty, shelf, addFolder } = content
         const resume = this.route.view === 'all' && !this.query ? this.#latest() : null
         const count = books.length || !rows.length ? t('count.books', { n: books.length.toLocaleString() }) : ''
         this.heading.replaceChildren(...[
@@ -201,9 +201,9 @@ export class LibraryView {
                 h('span.gap'), !!books.length && !this.query && button('sort', t('sort.' + (this.route.view === 'reading' ? 'read' : store.settings.sort)), e => this.#sortMenu(e.currentTarget), { className: 'only-narrow sort', title: t('sort') }),
                 !!books.length && !this.selected && !shelf && button('select', t('select.several'), () => this.startSelecting(), { className: 'only-narrow sort', title: t('select.several') }),
                 shelf && !this.selected && !!books.length && button('plus', t('shelf.pick'), () => this.pickBooks(shelf), { className: 'pick-books' }),
+                addFolder && button('plus', t('folder.add'), () => addFolders()),
                 shelf && iconButton('more', t('shelf.manage'), e => this.#shelfMenu(shelf, e.currentTarget))),
-            rows.length && h('div.rows', {}, rows.map(row => h('button.row', { type: 'button', onClick: row.run },
-                icon(row.icon), h('span', {}, row.label, row.detail && h('small', {}, row.detail)), h('em', {}, row.n.toLocaleString())))),
+            rows.length && this.#rows(rows),
             !books.length && !rows.length && h('div.empty', {}, h('p', {}, this.query ? t('search.none', { q: this.query }) : store.scanning ? t('scanning') : empty ?? t('empty.folder')),
                 shelf && !this.selected && button('plus', t('shelf.pick'), () => this.pickBooks(shelf), { className: 'primary' }),
                 this.route.view === 'all' && !this.query && !store.scanning && button('folder', t('folder.add'), () => addFolders())),
@@ -211,6 +211,33 @@ export class LibraryView {
         this.#items = books
         if (this.selected) this.#renderChoosing()
         this.#measure(true)
+    }
+    // thousands of authors are drawn as they come into sight
+    #rowsShown = 0
+    #rowsOf = ''
+    #rows(rows) {
+        const key = JSON.stringify(this.route)
+        if (key !== this.#rowsOf) { this.#rowsOf = key; this.#rowsShown = 200 }
+        const list = h('div.rows'), end = h('div')
+        const draw = from => list.append(...rows.slice(from, this.#rowsShown).map(row => h('button.row', { type: 'button', onClick: row.run },
+                icon(row.icon), h('span', {}, row.label, row.detail && h('small', {}, row.detail)), row.busy ? h('em.busy', { role: 'status' }, icon('refresh'), t('folder.reading')) : h('em', {}, row.n.toLocaleString()))))
+        draw(0)
+        if (rows.length <= this.#rowsShown) return list
+        const watcher = new IntersectionObserver(([{ isIntersecting }]) => {
+            if (!end.isConnected) return watcher.disconnect()
+            if (!isIntersecting) return
+            const from = this.#rowsShown
+            this.#rowsShown += 300
+            end.remove()
+            draw(from)
+            if (this.#rowsShown < rows.length) list.append(end)
+            else watcher.disconnect()
+            // still in sight when the new rows are short: look again
+            watcher.unobserve(end); if (end.isConnected) watcher.observe(end)
+        }, { root: this.#scroll, rootMargin: '1200px' })
+        list.append(end)
+        watcher.observe(end)
+        return list
     }
     /** Behind the glass: the cover of the book that is being read. */
     showField() {
@@ -269,7 +296,9 @@ export class LibraryView {
                 h('div.nav-group', {}, h('h2', {}, t('nav.browse')),
                     this.#navItem('author', t('nav.authors'), { view: 'authors' }),
                     this.#navItem('folder', t('nav.folders'), { view: 'folders' }),
-                    this.#navItem('format', t('nav.formats'), { view: 'formats' })),
+                    this.#navItem('format', t('nav.formats'), { view: 'formats' }),
+                    h('button.nav-item.quiet', { type: 'button', onClick: () => { this.closeDrawer(); addFolders(null, () => this.go({ view: 'folders' })) } }, icon('plus'), h('span', {}, t('folder.add'))),
+                    h('button.nav-item', { type: 'button', onClick: () => { this.closeDrawer(); this.openStyles() } }, icon('palette'), h('span', {}, t('settings.style')))),
                 sources().length > 0 && h('div.nav-group', {}, h('h2', {}, t('nav.sources')), sources().map(source =>
                     h('button.nav-item', { type: 'button', onClick: () => { this.closeDrawer(); this.openSource(source) } }, icon('source'), h('span', {}, source.name))))),
             h('div.nav-group.nav-foot', {},
@@ -290,11 +319,11 @@ export class LibraryView {
                 iconButton('x', t('search.clear'), () => { this.clearSearch(); this.search.focus() })),
             h('div.pill.only-roomy', {}, this.selectButton = h('div'), this.sortButton = h('div'), this.viewButton = h('div'), this.refreshButton = h('div')))
         this.bar.querySelector('.search').classList.toggle('filled', !!this.query)
-        this.selectButton.replaceChildren(button('select', t('select.several'), () => this.startSelecting()))
-        this.sortButton.replaceChildren(button('sort', t('sort.' + settings.sort), e => this.#sortMenu(e.currentTarget)))
+        this.selectButton.replaceChildren(button('select', t('select.several'), () => this.startSelecting(), { title: t('select.several') }))
+        this.sortButton.replaceChildren(button('sort', t('sort.' + settings.sort), e => this.#sortMenu(e.currentTarget), { title: t('sort') }))
         const grid = settings.view === 'grid'
-        this.viewButton.replaceChildren(button(grid ? 'list' : 'grid', t(grid ? 'view.list' : 'view.grid'), () => this.#toggleView()))
-        this.refreshButton.replaceChildren(button('refresh', t('refresh'), () => this.refresh(), { className: 'refresh' }))
+        this.viewButton.replaceChildren(button(grid ? 'list' : 'grid', t(grid ? 'view.list' : 'view.grid'), () => this.#toggleView(), { title: t(grid ? 'view.aslist' : 'view.asgrid') }))
+        this.refreshButton.replaceChildren(button('refresh', t('refresh'), () => this.refresh(), { className: 'refresh', title: t('refresh') }))
         if (focused) this.search.focus()
     }
 
@@ -372,7 +401,8 @@ export class LibraryView {
         if (!width) return
         const grid = store.settings.view === 'grid'
         const small = narrow()
-        const cell = small ? 104 : 148, gap = small ? 14 : 24
+        this.el.classList.toggle('tight', !small && this.#scroll.clientWidth < 760)
+        const cell = small ? 104 : platform.kind === 'android' ? 128 : 148, gap = small ? 14 : 24
         const columns = grid ? Math.max(2, Math.floor((width + gap) / (cell + gap))) : width > 980 ? 2 : 1
         const cellWidth = (width - gap * (columns - 1)) / columns
         // glass tiles need some air between the rows

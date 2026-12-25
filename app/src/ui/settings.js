@@ -7,6 +7,7 @@ import { plugins } from '../plugins/host.js'
 import { ask, button, choices, confirmSheet, h, sheet, toast, toggle } from './dom.js'
 import { icon } from './icons.js'
 import { folderSettings } from './folders.js'
+import { clearLog, keepLog, logText } from '../log.js'
 import { packSettings } from './translate.js'
 import { openCloud } from './cloud.js'
 import { setGlass } from './glass.js'
@@ -48,18 +49,21 @@ const stylePicker = onPick => {
     return group
 }
 
+/** The style of the whole app, light or dark. */
+export const openStyles = onLook => sheet(h('span.with-icon', {}, icon('palette'), t('settings.style')), h('div.settings', {}, stylePicker(onLook),
+    choices(t('settings.theme'), ['auto', 'light', 'dark'].map(value => ({ value, label: t('appearance.' + value) })), store.settings.appearance, appearance => {
+        store.set({ appearance })
+        applyAppearance()
+        onLook()
+    })), { wide: true })
+
 export const openSettings = ({ version, onLanguage, onLook }) => {
     let dialog
     const body = h('div.settings.cards')
     const head = (name, key) => h('h3', {}, icon(name), t(key))
     const draw = () => body.replaceChildren(
         h('section', {}, head('folder', 'settings.folders'), folderSettings(), h('p.hint', {}, t('settings.folders.hint'))),
-        h('section', {}, head('palette', 'settings.style'), stylePicker(onLook),
-            choices(t('settings.theme'), ['auto', 'light', 'dark'].map(value => ({ value, label: t('appearance.' + value) })), store.settings.appearance, appearance => {
-                store.set({ appearance })
-                applyAppearance()
-                onLook()
-            })),
+        h('section', {}, h('button.menu-item.link', { type: 'button', onClick: () => { dialog.close(); openStyles(onLook) } }, icon('palette'), h('span', {}, t('settings.style')), icon('right'))),
         h('section', {}, head('globe', 'settings.language'),
             choices(null, languageOptions().map(({ code, name }) => ({ value: code, label: name })), store.settings.language, language => {
                 store.set({ language })
@@ -101,7 +105,20 @@ export const openAdvanced = () => {
         row('translate', t('translate.packs'), t('translate.packs.about'), openPacks),
         row('cloud', t('cloud'), t('cloud.short'), openCloud),
         row('plugin', t('plugin'), t('plugin.short'), openPlugins),
+        row('history', t('log'), t('log.short'), openLog),
         deleteSwitch()))
+}
+/** What the app noted down, for reporting a problem. */
+export const openLog = () => {
+    keepLog()
+    const view = h('pre.log', { tabIndex: 0 }, logText() || '—')
+    const dialog = sheet(t('log'), h('div.settings', {}, h('p.hint', {}, t('log.hint')), view), { wide: true, footer: h('div.actions', {},
+        button('trash', t('log.clear'), () => { clearLog(); dialog.close() }),
+        button('copy', t('copy'), () => copyText(logText())),
+        button('download', t('log.save'), async () => {
+            try { toast(t('log.saved', { path: await platform.saveLog(logText()) })) } catch (error) { toast(t('log.failed', { e: error.message })) }
+        }, { className: 'primary' })) })
+    view.scrollTop = view.scrollHeight
 }
 export const openPacks = () => sheet(t('translate.packs'), h('div.settings', {}, h('p.hint', {}, t('translate.packs.hint')), packSettings()))
 

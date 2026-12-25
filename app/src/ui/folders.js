@@ -10,9 +10,14 @@ const report = result => {
     if (!result) return
     toast(result.added ? t('refresh.added', { n: result.added }) : t('folder.nobooks'))
 }
-export const addFolders = async paths => {
+export const addFolders = async (paths, onAdded) => {
     paths ??= platform.pickFolders ? await platform.pickFolders(t('folder.choose')) : await browse()
-    if (paths?.length) report(await store.addFolders(paths))
+    if (!paths?.length) return
+    if (paths.every(path => store.folders.includes(path))) return toast(t('folder.already'))
+    // the lists already show the folder while it is still being read
+    const job = store.addFolders(paths)
+    onAdded?.()
+    report(await job)
 }
 
 /** Android has no folder dialog that gives real paths, so the app brings its own. */
@@ -46,7 +51,7 @@ export const folderSettings = () => {
             const undo = store.removeFolder(path)
             draw()
             toast(t('folder.removed'), t('undo'), () => { undo(); draw() })
-        }))), button('plus', t('folder.add'), async () => { await addFolders(); draw() }))
+        }))), button('plus', t('folder.add'), () => addFolders(null, draw)))
     draw()
     return list
 }

@@ -134,6 +134,9 @@ progress::-webkit-progress-value { background: var(--indigo); }
 button.row:hover { background: var(--tint); }
 .row .icon { color: var(--indigo); }
 .row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.row em.busy { display: flex; align-items: center; gap: 7px; font-size: 14px; } .row em.busy .icon { width: 16px; height: 16px; animation: turn 1s linear infinite; }
+.tight .pill .btn span { display: none; } .tight .pill .btn { padding: 0 12px; }
+.log { max-height: min(56vh, 520px); margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .row small { display: block; color: var(--muted); font-size: 13px; }
 .row em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
 .empty { padding: 48px 0; max-width: 460px; display: grid; gap: 18px; justify-items: start; color: var(--muted); }

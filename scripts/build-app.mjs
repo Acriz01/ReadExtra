@@ -18,6 +18,7 @@ await cp('app/src/looks.css', `${out}/looks.css`)
 await cp('app/src/textures', `${out}/textures`, { recursive: true })
 await cp('assets/icon-64.png', `${out}/icon.png`)
 await cp('THIRD-PARTY.txt', `${out}/THIRD-PARTY.txt`)
+await cp('LICENSE', `${out}/LICENSE.txt`)
 
 // PDF.js fetches these when a document needs them
 const pdf = 'node_modules/pdfjs-dist'
