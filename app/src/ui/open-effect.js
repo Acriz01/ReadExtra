@@ -11,7 +11,7 @@ export const openingEffect = (cover, paper) => {
     if (!box?.width || calm.matches || document.hidden || box.bottom < 0 || box.top > innerHeight) return null
     const face = cover.cloneNode(true)
     // what lies on the cover in the library does not belong to the book
-    for (const el of face.querySelectorAll('.read-bar, .fav, button, .pick')) el.remove()
+    for (const el of face.querySelectorAll('.read-bar, .fav, button, .pick, .cover-print')) el.remove()
     const picture = face.querySelector('img')
     if (picture) picture.loading = 'eager'
     // drawn at the size it has in the middle, so that the picture is sharp there

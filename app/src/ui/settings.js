@@ -13,8 +13,13 @@ import { openCloud } from './cloud.js'
 import { setGlass } from './glass.js'
 import { openHelp } from './help.js'
 
-export const STYLES = ['glass', 'mac', 'win7', 'plain', 'wood', 'kraft', 'ink', 'dots',
-    'celadon', 'indigo', 'leather', 'indexcard', 'ruled', 'newsprint', 'chalkboard', 'blueprint']
+export const STYLES = ['glass', 'mac', 'win7', 'plain', 'aurora',
+    'wood', 'grandlibrary', 'leather', 'kraft', 'indexcard', 'ruled', 'newsprint', 'chalkboard', 'blueprint',
+    'ink', 'celadon', 'indigo', 'sakura', 'wave', 'deco', 'pop', 'terrazzo', 'film',
+    'dots', 'terminal', 'classicmac', 'pcb', 'cyber', 'steam',
+    'christmas', 'springram']
+/** The first style of every group in the picker. */
+const GROUPS = { glass: 'clean', wood: 'study', ink: 'art', dots: 'retro', christmas: 'season' }
 
 export const applyAppearance = () => {
     const { appearance, style } = store.settings
@@ -42,11 +47,17 @@ export const openLanguages = onLanguage => {
 /** Every style is shown as a small picture of itself. */
 const stylePicker = onPick => {
     const group = h('div.styles', { role: 'radiogroup', 'aria-label': t('settings.style') })
-    const draw = () => group.replaceChildren(...STYLES.map(style => h('button.style-card', {
+    group.append(...STYLES.flatMap(style => [GROUPS[style] && h('h3', {}, t('styles.' + GROUPS[style])), h('button.style-card', {
         type: 'button', role: 'radio', 'aria-checked': String(document.documentElement.dataset.style === style),
-        onClick: () => { store.set({ style }); applyAppearance(); draw(); onPick() },
-    }, h('span', { className: `style-view view-${style}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('b')), h('span', {}, t('style.' + style)))))
-    draw()
+        onClick: event => {
+            store.set({ style })
+            applyAppearance()
+            group.querySelector('[aria-checked=true]')?.setAttribute('aria-checked', 'false')
+            event.currentTarget.setAttribute('aria-checked', 'true')
+            onPick()
+        },
+    }, h('span', { className: `style-view view-${style}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('b')), h('span', {}, t('style.' + style)))]).filter(Boolean))
+    requestAnimationFrame(() => group.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest' }))
     return group
 }
 
@@ -58,19 +69,19 @@ export const openStyles = onLook => sheet(h('span.with-icon', {}, icon('palette'
         onLook()
     })), { wide: true })
 
-export const openSettings = ({ version, onLanguage, onLook }) => {
+export const openSettings = ({ version, onLanguage }) => {
     let dialog
     const body = h('div.settings.cards')
     const head = (name, key) => h('h3', {}, icon(name), t(key))
     const draw = () => body.replaceChildren(
         h('section', {}, head('folder', 'settings.folders'), folderSettings(), h('p.hint', {}, t('settings.folders.hint'))),
-        h('section', {}, h('button.menu-item.link', { type: 'button', onClick: () => { dialog.close(); openStyles(onLook) } }, icon('palette'), h('span', {}, t('settings.style')), icon('right'))),
         h('section', {}, head('globe', 'settings.language'),
             choices(null, languageOptions().map(({ code, name }) => ({ value: code, label: name })), store.settings.language, language => {
                 store.set({ language })
                 setLanguage(language)
                 onLanguage()
                 dialog.panel.querySelector('h2').textContent = t('settings')
+                dialog.panel.setAttribute('aria-label', t('settings'))
                 draw()
             })),
         h('section', {}, h('button.menu-item.link', { type: 'button', onClick: () => { dialog.close(); openHelp() } }, icon('help'), h('span', {}, t('help')), icon('right'))),

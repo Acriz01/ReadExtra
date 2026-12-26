@@ -141,9 +141,10 @@ public final class Bridge {
         for (int i = 0; i < folders.length(); i++) {
             String path = folders.getString(i);
             List<Files.Found> found = new ArrayList<>();
-            boolean ok = access && Files.scan(new File(path), path.equals(phone), found);
+            List<String> unreadable = new ArrayList<>();
+            boolean ok = access && Files.scan(new File(path), path.equals(phone), found, unreadable);
             for (Files.Found file : found) files.put(file.path, file);
-            roots.put(new JSONObject().put("path", path).put("ok", ok));
+            roots.put(new JSONObject().put("path", path).put("ok", ok).put("unreadable", new JSONArray(unreadable)));
         }
         JSONArray list = new JSONArray();
         for (Files.Found file : files.values()) list.put(entry(file));

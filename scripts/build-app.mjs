@@ -14,7 +14,7 @@ await build({
 })
 await cp('app/src/index.html', `${out}/index.html`)
 await cp('app/src/styles.css', `${out}/styles.css`)
-for (const name of ['looks', 'looks-more']) await cp(`app/src/${name}.css`, `${out}/${name}.css`)
+for (const name of ['looks', 'looks-more', 'looks-art', 'looks-studio']) await cp(`app/src/${name}.css`, `${out}/${name}.css`)
 await cp('app/src/textures', `${out}/textures`, { recursive: true })
 await cp('assets/icon-64.png', `${out}/icon.png`)
 await cp('THIRD-PARTY.txt', `${out}/THIRD-PARTY.txt`)

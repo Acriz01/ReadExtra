@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="144" viewBox="0 0 200 144">
+<defs>
+  <g id="pad"><circle r="4" fill="#e5b962" stroke="#ffedb6"/><circle r="1.9" fill="#124837"/></g>
+  <g id="pins" fill="#e0b565"><rect x="-19.5" y="-28" width="3" height="8" rx=".8"/><rect x="-13.5" y="-28" width="3" height="8" rx=".8"/><rect x="-7.5" y="-28" width="3" height="8" rx=".8"/><rect x="-1.5" y="-28" width="3" height="8" rx=".8"/><rect x="4.5" y="-28" width="3" height="8" rx=".8"/><rect x="10.5" y="-28" width="3" height="8" rx=".8"/><rect x="16.5" y="-28" width="3" height="8" rx=".8"/></g>
+  <g id="bus" stroke="#d8b963" stroke-width="1.8" fill="none">
+    <path d="M-18 -26V-42L-33 -57V-72M-12 -26V-45L-26 -59V-72M-6 -26V-50M0 -26V-70M6 -26V-41L20 -55M12 -26V-38L31 -57H55M18 -26V-36L32 -50H43"/>
+    <use href="#pad" x="-6" y="-50"/><use href="#pad" x="20" y="-55"/><use href="#pad" x="55" y="-57"/><use href="#pad" x="43" y="-50"/>
+  </g>
+</defs>
+<g transform="translate(100 72)">
+  <g fill="none" stroke="#65b79c" stroke-width="2">
+    <path d="M-100 -35H-62L-46 -19H-23M-100 -27H-64L-50 -13H-24M-100 -19H-66L-54 -7H-25M-100 1H-25M-100 9H-50L-43 2M-100 16H-54L-44 6H-24M-100 24H-52L-40 12H-24M-100 32H-55L-43 20H-24"/>
+    <path d="M100 -35H58L41 -18H24M100 -27H60L45 -12H23M100 -19H65L52 -6H24M100 1H25M100 9H58L52 3M100 16H62L52 6H24M100 24H60L48 12H24M100 32H62L50 20H24"/>
+  </g>
+  <use href="#bus"/><use href="#bus" transform="rotate(180)"/>
+  <use href="#pins" transform="rotate(0)"/><use href="#pins" transform="rotate(90)"/><use href="#pins" transform="rotate(180)"/><use href="#pins" transform="rotate(270)"/>
+  <rect x="-22" y="-22" width="44" height="44" rx="3" fill="#112e28" stroke="#d8c487"/>
+  <rect x="-17" y="-17" width="34" height="34" fill="#243e38" stroke="#527969"/>
+  <circle cx="-12" cy="-12" r="2" fill="#ebe5c6"/>
+  <use href="#pad" x="-76" y="-51"/><use href="#pad" x="77" y="50"/><use href="#pad" x="-43" y="2"/><use href="#pad" x="52" y="3"/>
+</g>
+</svg>

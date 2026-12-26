@@ -50,7 +50,8 @@ export const mergeScan = (books, scan, now = Date.now()) => {
             continue
         }
         const root = rootOf(book.p, scan.roots)
-        if (root && !root.ok) {
+        // A failed subfolder listing or stat is not evidence that the file was deleted.
+        if (root && (!root.ok || root.unreadable?.some(path => path === book.p || isInside(book.p, path)))) {
             if (!book.away) changed = true
             kept.push(book.away ? book : { ...book, away: true })
         } else missing.push(book)

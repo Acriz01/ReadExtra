@@ -108,7 +108,7 @@ class Store extends EventTarget {
     get(id) { return this.#byId.get(id) }
     byPath(path) { return this.books.find(book => book.p === path) }
     async addFolders(paths) {
-        const fresh = paths.filter(path => path && !this.folders.includes(path))
+        const fresh = [...new Set(paths)].filter(path => path && !this.folders.includes(path))
         if (!fresh.length) return null
         this.folders.push(...fresh)
         this.#save('library')
@@ -123,15 +123,27 @@ class Store extends EventTarget {
     }
     /** Takes a folder off the list; the files stay untouched. Returns an undo function. */
     removeFolder(path) {
-        const before = { folders: [...this.folders], books: this.books, states: { ...this.states } }, { hiddenFolders } = this.settings
+        const index = this.folders.indexOf(path)
+        if (index < 0) return () => {}
+        const hidden = this.hidden.includes(path)
         this.folders = this.folders.filter(folder => folder !== path)
         const gone = this.books.filter(book => !this.folders.some(folder => isInside(book.p, folder)))
-        this.#drop(gone, false)
+        const states = new Map(gone.map(({ id }) => [id, this.states[id]]))
         this.set({ hiddenFolders: this.hidden })
+        // An empty or overlapping folder changes the library even if no book disappeared.
+        if (gone.length) this.#drop(gone, false)
+        else { this.#save('library'); this.#emit('books') }
         platform.watch(this.folders)
         return () => {
-            Object.assign(this, before)
-            this.set({ hiddenFolders })
+            if (this.folders.includes(path)) return
+            // Undo only this removal, keeping intervening scans, edits and reading progress.
+            this.folders.splice(index, 0, path)
+            if (hidden) this.set({ hiddenFolders: [...this.hidden, path] })
+            const existing = new Set(this.books.map(book => book.p))
+            for (const book of gone) if (!existing.has(book.p) && !this.get(book.id)) {
+                this.books.push(book)
+                if (states.get(book.id)) this.states[book.id] = states.get(book.id)
+            }
             this.#index()
             this.#save('library')
             this.#save('states')
@@ -210,7 +222,11 @@ class Store extends EventTarget {
                 // permission taken away looks like empty folders on Android
                 if (!platform.hasAccess()) for (const root of scan.roots) root.ok = false
                 const { books, added, removed, changed } = mergeScan(this.books, scan)
-                this.unreachable = scan.roots.filter(root => !root.ok).map(root => root.path)
+                // Report failed subpaths only if they actually hid a known book.
+                const away = books.filter(book => book.away)
+                this.unreachable = scan.roots.flatMap(root => root.ok
+                    ? (root.unreadable ?? []).filter(path => away.some(book => book.p === path || isInside(book.p, path)))
+                    : [root.path])
                 if (changed) {
                     this.books = books
                     for (const { id } of removed) this.#forget(id)

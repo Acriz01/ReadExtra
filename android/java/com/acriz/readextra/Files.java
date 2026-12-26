@@ -56,13 +56,13 @@ final class Files {
     }
 
     /** Collects the books below a folder; false when the folder cannot be read at all. */
-    static boolean scan(File root, boolean wholePhone, List<Found> out) {
+    static boolean scan(File root, boolean wholePhone, List<Found> out, List<String> unreadable) {
         File[] entries = root.listFiles();
         if (entries == null) return false;
-        walk(root, entries, wholePhone, 0, out);
+        walk(root, entries, wholePhone, 0, out, unreadable);
         return true;
     }
-    private static void walk(File dir, File[] entries, boolean wholePhone, int depth, List<Found> out) {
+    private static void walk(File dir, File[] entries, boolean wholePhone, int depth, List<Found> out, List<String> unreadable) {
         for (File file : entries) {
             String name = file.getName();
             if (name.startsWith(".")) continue;
@@ -75,7 +75,8 @@ final class Files {
             } else if (depth < 24 && !isOther(name) && file.isDirectory()) {
                 if (depth == 0 && wholePhone && name.equals("Android")) continue;
                 File[] children = file.listFiles();
-                if (children != null) walk(file, children, wholePhone, depth + 1, out);
+                if (children != null) walk(file, children, wholePhone, depth + 1, out, unreadable);
+                else unreadable.add(file.getPath());
             }
         }
     }

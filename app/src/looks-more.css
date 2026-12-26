@@ -298,7 +298,7 @@
 .view-celadon { background: url(textures/celadon.webp) 30% 20% / 300px; }
 .view-celadon i { border-radius: 5px; box-shadow: 0 0 0 3px #f6fbf8, 0 2px 6px rgb(28 64 52 / .5); } .view-celadon b { display: none; }
 .view-indigo { background: linear-gradient(90deg, transparent 30%, #e9e1d2 30%), url(textures/cloth.webp) 0 0 / 200px, #1f427c; background-blend-mode: normal, overlay; padding-left: 30%; }
-.view-indigo i { width: 22px; box-shadow: 0 0 0 3px #fdfaf3, 0 0 0 4px rgb(39 75 128 / .5); } .view-indigo b { left: calc(30% - 5px); right: auto; top: 0; bottom: 0; height: auto; width: 0; border-radius: 0; border-left: 2px dashed rgb(255 255 255 / .8); }
+.view-indigo { gap: 6px; } .view-indigo i { width: 19px; box-shadow: 0 0 0 3px #fdfaf3, 0 0 0 4px rgb(39 75 128 / .5); } .view-indigo b { left: calc(30% - 5px); right: auto; top: 0; bottom: 0; height: auto; width: 0; border-radius: 0; border-left: 2px dashed rgb(255 255 255 / .8); }
 .view-leather { background: url(textures/leather.webp) 0 0 / 260px, #22533f; background-blend-mode: overlay; }
 .view-leather i { box-shadow: 0 0 0 3px #f8f0dc, 0 2px 7px rgb(0 0 0 / .7); } .view-leather b { inset: 6px; height: auto; border: 1px solid #d9b05c; border-radius: 3px; }
 .view-indexcard { background: linear-gradient(#cdd5cb, #aab4aa); padding: 0; }

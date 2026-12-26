@@ -72,17 +72,17 @@ class Backend {
         const files = new Map()
         const roots = []
         for (const folder of folders) {
+            const unreadable = []
             let ok = true
             try {
-                await fsp.readdir(folder)
-                await this.#walk(folder, files, 0)
+                await this.#walk(folder, files, 0, unreadable)
             } catch { ok = false }
-            roots.push({ path: folder, ok })
+            roots.push({ path: folder, ok, unreadable })
         }
         return { roots, files: [...files.values()] }
     }
 
-    async #walk(dir, files, depth) {
+    async #walk(dir, files, depth, unreadable) {
         const entries = await fsp.readdir(dir, { withFileTypes: true })
         const jobs = []
         for (const entry of entries) {
@@ -91,11 +91,11 @@ class Backend {
             const full = path.join(dir, name)
             if (entry.isDirectory()) {
                 if (depth < 24 && !SKIP.has(name.toLowerCase()))
-                    jobs.push(this.#walk(full, files, depth + 1).catch(() => {}))
+                    jobs.push(this.#walk(full, files, depth + 1, unreadable).catch(() => unreadable.push(full)))
             } else if (BOOK.test(name)) {
                 jobs.push(fsp.stat(full).then(stat => {
                     if (stat.isFile()) files.set(full, { p: full, s: stat.size, m: Math.round(stat.mtimeMs) })
-                }).catch(() => {}))
+                }).catch(() => unreadable.push(full)))
             }
         }
         await Promise.all(jobs)

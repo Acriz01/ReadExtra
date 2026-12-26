@@ -175,6 +175,11 @@ const setSelectionTo = (target, collapse) => {
     }
 }
 
+// ReadExtra: columns that fill a row and then begin the next one. For lines that
+// run downwards the next row lies to the left, so the pages of a chapter stand side
+// by side as they do on paper. Older browsers have the pages below each other.
+const ROWS = CSS.supports('column-wrap', 'wrap') && CSS.supports('column-height', '1px')
+
 const getDirection = doc => {
     const { defaultView } = doc
     const { writingMode, direction } = defaultView.getComputedStyle(doc.body)
@@ -183,7 +188,7 @@ const getDirection = doc => {
     const rtl = doc.body.dir === 'rtl'
         || direction === 'rtl'
         || doc.documentElement.dir === 'rtl'
-    return { vertical, rtl }
+    return { vertical, rtl, leftwards: writingMode === 'vertical-rl' }
 }
 
 const getBackground = doc => {
@@ -259,15 +264,12 @@ class View {
 
                 // it needs to be visible for Firefox to get computed style
                 this.#iframe.style.display = 'block'
-                const { vertical, rtl } = getDirection(doc)
+                const direction = getDirection(doc)
                 const background = getBackground(doc)
                 this.#iframe.style.display = 'none'
 
-                this.#vertical = vertical
-                this.#rtl = rtl
-
                 this.#contentRange.selectNodeContents(doc.body)
-                const layout = beforeRender?.({ vertical, rtl, background })
+                const layout = beforeRender?.({ direction, background })
                 this.#iframe.style.display = 'block'
                 this.render(layout)
                 this.#observer.observe(doc.body)
@@ -286,10 +288,22 @@ class View {
         if (!layout) return
         this.#column = layout.flow !== 'scrolled'
         this.#layout = layout
+        this.#vertical = layout.vertical
+        this.#rtl = layout.rtl
         // ReadExtra: the window may change its size before the chapter is there
         if (!this.document?.body) return
         if (this.#column) this.columnize(layout)
         else this.scrolled(layout)
+    }
+    // ReadExtra: the direction of <body> decides where the next column stands, so
+    // what is inside gets the direction of the text back
+    #turned
+    #turn(on) {
+        if (!on) return this.#turned?.remove()
+        this.#turned ??= Object.assign(this.document.createElement('style'), {
+            textContent: 'html, body { direction: rtl !important } body { unicode-bidi: plaintext } :where(body > *) { direction: ltr }',
+        })
+        this.document.head?.append(this.#turned)
     }
     scrolled({ gap, columnWidth }) {
         const vertical = this.#vertical
@@ -298,9 +312,11 @@ class View {
             'box-sizing': 'border-box',
             'padding': vertical ? `${gap}px 0` : `0 ${gap}px`,
             'column-width': 'auto',
+            ...(ROWS ? { 'column-height': 'auto', 'column-wrap': 'auto' } : {}),
             'height': 'auto',
             'width': 'auto',
         })
+        this.#turn(false) // ReadExtra
         setStylesImportant(doc.body, {
             [vertical ? 'max-height' : 'max-width']: `${columnWidth}px`,
             'margin': 'auto',
@@ -308,19 +324,20 @@ class View {
         this.setImageSize()
         this.expand()
     }
-    columnize({ width, height, gap, columnWidth }) {
+    columnize({ width, height, gap, columnWidth, sideways, turned }) {
         const vertical = this.#vertical
         this.#size = vertical ? height : width
 
         const doc = this.document
         setStylesImportant(doc.documentElement, {
             'box-sizing': 'border-box',
-            'column-width': `${Math.trunc(columnWidth)}px`,
+            'column-width': `${Math.trunc(sideways ? height : columnWidth)}px`,
             'column-gap': `${gap}px`,
             'column-fill': 'auto',
+            ...(ROWS ? { 'row-gap': `${gap}px`, 'column-height': sideways ? `${columnWidth}px` : 'auto', 'column-wrap': sideways ? 'wrap' : 'auto' } : {}),
             ...(vertical
-                ? { 'width': `${width}px` }
-                : { 'height': `${height}px` }),
+                ? { 'width': `${width}px`, 'height': 'auto' }
+                : { 'height': `${height}px`, 'width': 'auto' }),
             'padding': vertical ? `${gap / 2}px 0` : `0 ${gap / 2}px`,
             'overflow': 'hidden',
             // force wrap long words
@@ -337,12 +354,14 @@ class View {
             'max-width': 'none',
             'margin': '0',
         })
+        // ReadExtra: columns go to the left where the book does, the lines stay as they are
+        this.#turn(turned)
         this.setImageSize()
         this.expand()
     }
     setImageSize() {
-        const { width, height, margin } = this.#layout
-        const vertical = this.#vertical
+        const { width, height, margin, sideways, columnWidth } = this.#layout
+        const vertical = this.#vertical || sideways
         const doc = this.document
         for (const el of doc.body.querySelectorAll('img, svg, video')) {
             // preserve max size if they are already set
@@ -352,7 +371,7 @@ class View {
                     ? (maxHeight !== 'none' && maxHeight !== '0px' ? maxHeight : '100%')
                     : `${height - margin * 2}px`,
                 'max-width': vertical
-                    ? `${width - margin * 2}px`
+                    ? `${sideways ? columnWidth : width - margin * 2}px`
                     : (maxWidth !== 'none' && maxWidth !== '0px' ? maxWidth : '100%'),
                 'object-fit': 'contain',
                 'page-break-inside': 'avoid',
@@ -380,7 +399,7 @@ class View {
             this.#element.style[side] = `${expandedSize + this.#size * 2}px`
             this.#iframe.style[otherSide] = '100%'
             this.#element.style[otherSide] = '100%'
-            documentElement.style[side] = `${this.#size}px`
+            if (!this.#layout.sideways) documentElement.style[side] = `${this.#size}px`
             if (this.#overlayer) {
                 this.#overlayer.element.style.margin = '0'
                 this.#overlayer.element.style.left = this.#vertical ? '0' : `${this.#size}px`
@@ -428,6 +447,7 @@ export class Paginator extends HTMLElement {
         'flow', 'gap', 'margin',
         'max-inline-size', 'max-block-size', 'max-column-count',
         'max-column-count-portrait', // ReadExtra: lets two pages be forced in portrait
+        'free', // ReadExtra
     ]
     #root = this.attachShadow({ mode: 'closed' })
     #observer = new ResizeObserver(() => this.render())
@@ -633,6 +653,7 @@ export class Paginator extends HTMLElement {
     attributeChangedCallback(name, _, value) {
         switch (name) {
             case 'flow':
+            case 'free':
                 this.render()
                 break
             case 'gap':
@@ -649,8 +670,10 @@ export class Paginator extends HTMLElement {
                 break
         }
     }
+    #book
+    get bookDir() { return this.#book?.dir }
     open(book) {
-        this.bookDir = book.dir
+        this.#book = book
         this.sections = book.sections
         book.transformTarget?.addEventListener('data', ({ detail }) => {
             if (detail.type !== 'text/css') return
@@ -681,10 +704,19 @@ export class Paginator extends HTMLElement {
         this.#container.append(this.#view.element)
         return this.#view
     }
-    #beforeRender({ vertical, rtl, background }) {
+    #direction = {}
+    #beforeRender({ direction, background }) {
+        // ReadExtra: `vertical` means from here on that the pages lie below each other.
+        // Every chapter of a book moves to the same side, also one that is a picture.
+        this.#direction = direction ?? this.#direction
+        const written = this.#direction.vertical, paged = !this.scrolled
+        const sideways = !!written && ROWS && paged && !this.free
+        const turned = !written && paged && this.bookDir === 'rtl' && !this.#direction.rtl
+        const vertical = !!written && !sideways
+        const rtl = sideways ? this.#direction.leftwards : turned || !!this.#direction.rtl
         this.#vertical = vertical
         this.#rtl = rtl
-        this.#top.classList.toggle('vertical', vertical)
+        this.#top.classList.toggle('vertical', !!written)
 
         // set background to `doc` background
         // this is needed because the iframe does not fill the whole element
@@ -731,14 +763,14 @@ export class Paginator extends HTMLElement {
             this.#header.replaceChildren()
             this.#footer.replaceChildren()
 
-            return { flow, margin, gap, columnWidth }
+            return { flow, margin, gap, columnWidth, vertical, rtl }
         }
 
-        const divisor = Math.min(maxColumnCount, Math.ceil(size / maxInlineSize))
+        const divisor = sideways ? 1 : Math.min(maxColumnCount, Math.ceil(size / maxInlineSize))
         const columnWidth = (size / divisor) - gap
         this.setAttribute('dir', rtl ? 'rtl' : 'ltr')
 
-        const marginalDivisor = vertical
+        const marginalDivisor = written
             ? Math.min(2, Math.ceil(width / maxInlineSize))
             : divisor
         const marginalStyle = {
@@ -755,14 +787,11 @@ export class Paginator extends HTMLElement {
         this.#header.replaceChildren(...heads)
         this.#footer.replaceChildren(...feet)
 
-        return { height, width, margin, gap, columnWidth }
+        return { height, width, margin, gap, columnWidth, vertical, rtl, sideways, turned }
     }
     render() {
         if (!this.#view) return
-        this.#view.render(this.#beforeRender({
-            vertical: this.#vertical,
-            rtl: this.#rtl,
-        }))
+        this.#view.render(this.#beforeRender({}))
         this.#scrollToAnchor(this.#anchor)
     }
     get scrolled() {
@@ -798,6 +827,8 @@ export class Paginator extends HTMLElement {
     }
     // ---- ReadExtra: moving freely, for mouse, wheel and finger. "free" is a
     // paginated chapter that does not stop at whole pages.
+    /** ReadExtra: the pages of this chapter lie below each other, though they are turned. */
+    get stacked() { return this.#vertical && !this.scrolled && !this.free }
     get free() { return this.hasAttribute('free') && !this.scrolled }
     /** The direction in which this chapter moves: 'x' or 'y'. */
     get axis() { return this.scrollProp === 'scrollLeft' ? 'x' : 'y' }
@@ -919,6 +950,7 @@ export class Paginator extends HTMLElement {
         state.vx = dx / dt
         state.vy = dy / dt
         this.#touchScrolled = true
+        if (this.stacked) return // ReadExtra: they must not be seen moving up and down
         this.scrollBy(dx, dy)
     }
     // ReadExtra: true while text is selected

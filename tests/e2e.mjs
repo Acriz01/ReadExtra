@@ -134,7 +134,7 @@ await check('a started book shows how far it has been read', async () => {
 })
 await check('styles: all can be chosen and are kept; the guide is found by typing', async () => {
     const styles = await page.evaluate(() => readextra.styles)
-    assert.ok(styles.length >= 16)
+    assert.ok(styles.length >= 31)
     for (const style of [...styles.slice(1), styles[0]]) {
         await page.click('.nav-group >> text=介面風格'); assert.equal(await page.locator('.style-card').count(), styles.length); await page.click(`.style-card .view-${style}`)
         assert.equal(await page.evaluate(() => document.documentElement.dataset.style), style); assert.equal(await page.evaluate(() => readextra.store.settings.style), style)

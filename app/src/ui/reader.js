@@ -14,7 +14,7 @@ import { PdfViewer } from './pdf-viewer.js'
 import { ReaderTranslation } from './translate.js'
 import { openImage } from './image-view.js'
 import { colourPicker } from './colour-picker.js'
-import { canTurn, turnLeaf } from './turn-effect.js'
+import { canTurn, slidePage, turnLeaf } from './turn-effect.js'
 
 const touch = () => platform.kind === 'android'
 const percent = f => `${(f * 100).toFixed(f > 0 && f < 0.1 ? 1 : 0)}%`
@@ -121,7 +121,7 @@ export class Reader {
             await this.translate.begin(book, transient)
             await viewer.open(opened, {
                 mode: this.translate.mode, translation: this.translate.translation,
-                rtl: state.rtl, hint: this.#sideOfOthers(book),
+                rtl: state.rtl, hint: this.#sideOfOthers(book), downwards: state.down,
                 // text files: the place counts from the beginning when their chapters are found differently now
                 position: state.at && book.f === 'TXT' && state.n !== opened.sections?.length ? { fraction: state.f || 0 } : state.at, marks: state.marks ?? [],
                 password: wrong => ask(t('pdf.password'), { type: 'password', hint: wrong ? t('pdf.wrong') : book.t }),
@@ -206,6 +206,7 @@ export class Reader {
             this.#showLocation()
             if (!this.speech?.active) this.#hidePopup()
         })
+        on('downwards', () => store.setState(this.book.id, { down: true }))
         on('translate-state', state => this.translate.onState(state))
         on('toc', () => { if (this.#panel === 'toc') this.#drawPanel() })
         on('tap', tap => this.#onTap(tap))
@@ -263,6 +264,7 @@ export class Reader {
         this.markButton.setAttribute('aria-pressed', String(marked))
         this.markButton.classList.toggle('on', marked)
         const { turning, atStart, atEnd } = viewer
+        this.#nameArrows()
         this.el.classList.toggle('turns', !!turning)
         // a cover has nothing before it, so only the arrow onwards is shown
         for (const [i, arrow] of this.arrows.entries()) arrow.hidden = !turning || ((i === 0) !== !!viewer.rtl ? atStart : atEnd)
@@ -288,7 +290,7 @@ export class Reader {
         const { turnEffect } = this.settings
         // panels and menus lie over the page and would be hidden by the paper
         const free = !this.#panel && !this.chrome && !this.popup.classList.contains('open') && !this.picture
-        if (!turnEffect || !viewer.turning || !free || !canTurn() || (next ? viewer.atEnd : viewer.atStart)) return go()
+        if (!turnEffect && !viewer.stacked || !viewer.turning || !free || !canTurn() || (next ? viewer.atEnd : viewer.atStart)) return go()
         // as soon as the other page is there; the viewer itself waits a little longer.
         // Nothing is drawn meanwhile, so waiting for a frame would be waiting for ever.
         const arrived = () => new Promise(resolve => {
@@ -297,6 +299,7 @@ export class Reader {
             viewer.addEventListener('relocate', done)
             go()
         })
+        if (!turnEffect) return slidePage(this.page, arrived, next !== !!viewer.rtl)
         await turnLeaf(this.page, arrived, { forward: next !== !!viewer.rtl, spread: !!viewer.isDouble, onto: next })
     }
     goTo(at) { if (this.viewer) this.#jump(() => this.viewer.goTo(at)) }

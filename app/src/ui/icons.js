@@ -1,5 +1,6 @@
 // Lucide icons (ISC licence), inlined at build time.
 import menu from 'lucide-static/icons/menu.svg'
+import funnel from 'lucide-static/icons/funnel.svg'
 import search from 'lucide-static/icons/search.svg'
 import refresh from 'lucide-static/icons/refresh-cw.svg'
 import reading from 'lucide-static/icons/book-open.svg'
@@ -59,7 +60,7 @@ import sideopen from 'lucide-static/icons/panel-left-open.svg'
 import wrench from 'lucide-static/icons/wrench.svg'
 
 const icons = {
-    menu, search, refresh, reading, all, heart, author, folder, format, settings, plus, minus, more, back, toc, bookmark,
+    menu, search, funnel, refresh, reading, all, heart, author, folder, format, settings, plus, minus, more, back, toc, bookmark,
     speak, text, full, unfull, play, pause, previous, next, x, check, sort, grid, list, left, right, shelf, plugin,
     timer, info, select, undo, edit, trash, source, download, copy, marker, wrench, translate, cloud, image, history,
     globe, help, palette, warn, keyboard, shield, convert, moon, sideshut, sideopen,

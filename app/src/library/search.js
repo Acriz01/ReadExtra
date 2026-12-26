@@ -1,5 +1,28 @@
 import { queryTerms, squash } from '../text/normalize.js'
-import { baseName, dirName, stem } from './files.js'
+import { baseName, dirName, isInside, stem } from './files.js'
+
+/** Build the folder list only when the picker opens. Include intermediate folders,
+ * but never walk above a visible root, even on a drive or a mounted volume. */
+export const searchFolders = (books, roots, locale) => {
+    const paths = new Set(roots)
+    const seen = new Set(roots.map(root => root.replace(/[\\/]+$/, '')))
+    for (const book of books) {
+        let dir = dirName(book.p)
+        while (dir && !seen.has(dir)) {
+            seen.add(dir)
+            paths.add(dir)
+            dir = dirName(dir)
+        }
+    }
+    return [...paths].sort(new Intl.Collator(locale, { numeric: true }).compare)
+}
+
+/** Restrict the input before ranking so a match outside the scope cannot
+ * suppress the loose fallback inside it. */
+export const filterBooks = (books, { folder, format }) => {
+    if (!folder && !format) return books
+    return books.filter(book => (!format || book.f === format) && (!folder || isInside(book.p, folder)))
+}
 
 const cache = new WeakMap()
 const keysOf = book => {

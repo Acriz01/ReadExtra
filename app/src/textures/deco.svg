@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="48" viewBox="0 0 80 48">
+<defs>
+  <g id="fan" fill="none" stroke="#ba903f" stroke-width="1" opacity=".5">
+    <path d="M0 48 -40 24 0 0 40 24Z M-31 29 0 5 31 29 M-25 33 0 11 25 33 M-16 38 0 18 16 38 M0 0V48"/>
+  </g>
+</defs>
+<use href="#fan" x="40"/><use href="#fan" y="-24"/><use href="#fan" y="24"/><use href="#fan" x="80" y="-24"/><use href="#fan" x="80" y="24"/>
+</svg>

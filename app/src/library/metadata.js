@@ -22,23 +22,25 @@ export const shrinkImage = async blob => {
     catch {
         // SVG covers cannot go through createImageBitmap
         const img = new Image()
-        img.src = URL.createObjectURL(blob)
-        await img.decode()
+        const url = URL.createObjectURL(blob)
+        try { img.src = url; await img.decode() }
+        finally { URL.revokeObjectURL(url) }
         bitmap = img
     }
-    const width = Math.min(COVER_WIDTH, bitmap.width || COVER_WIDTH)
-    const height = Math.round((bitmap.height || width * 1.4) * width / (bitmap.width || width))
-    if (width < 20 || height < 20) return null
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = Math.min(height, COVER_WIDTH * 3)
-    const context = canvas.getContext('2d')
-    context.fillStyle = '#fff'
-    context.fillRect(0, 0, width, canvas.height)
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(bitmap, 0, 0, width, height)
-    bitmap.close?.()
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82))
+    try {
+        const width = Math.min(COVER_WIDTH, bitmap.width || COVER_WIDTH)
+        const height = Math.round((bitmap.height || width * 1.4) * width / (bitmap.width || width))
+        if (width < 20 || height < 20) return null
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = Math.min(height, COVER_WIDTH * 3)
+        const context = canvas.getContext('2d')
+        context.fillStyle = '#fff'
+        context.fillRect(0, 0, width, canvas.height)
+        context.imageSmoothingQuality = 'high'
+        context.drawImage(bitmap, 0, 0, width, height)
+        return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82))
+    } finally { bitmap.close?.() }
 }
 
 const usable = title => title && title.length < 300 && !/\ufffd/.test(title)
@@ -112,7 +114,8 @@ export class Indexer {
                     console.warn(book.p, error)
                     result = { ...parseFileName(book.p), cover: null }
                 }
-                if (!this.library.get(book.id)) continue
+                const current = this.library.get(book.id)
+                if (!current || current.p !== book.p || current.s !== book.s || current.m !== book.m) continue
                 // a cover, title or author chosen by hand stays as it is
                 const { own, ownCover, c } = this.library.get(book.id)
                 let cover = ownCover ? c : 0

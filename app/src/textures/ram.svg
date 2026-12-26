@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 168">
+  <defs>
+    <linearGradient id="seal" x2="0" y2="1"><stop stop-color="#e94932"/><stop offset="1" stop-color="#971524"/></linearGradient>
+    <linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#fff1aa"/><stop offset=".6" stop-color="#ffc65b"/><stop offset="1" stop-color="#da8327"/></linearGradient>
+    <g id="horn" stroke="#852120" stroke-width="2" stroke-linejoin="round">
+      <path d="M-12 -14C-24 -55 -74 -39 -61 -4C-55 14 -29 12 -31 -5C-32 -16 -47 -18 -48 -7Q-40 -11 -40 -5C-40 2 -54 -1 -52 -12C-50 -28 -28 -24 -28 -4L-20 4Z" fill="url(#gold)"/>
+      <path d="M-22 -30 -30 -18M-35 -37 -39 -22M-50 -34 -47 -20M-61 -24 -51 -16" stroke-width="1.4"/>
+      <path d="M-19 0Q-38 19 -54 8Q-47 33 -22 21Z" fill="#ffe59c"/>
+      <path d="M-44 16Q-37 22 -26 14" fill="none"/>
+    </g>
+    <path id="cloud" d="M0 10H38C51 10 51 -4 43 -4Q36 -23 24 -9Q12 -12 14 0H4C-4 0 -4 6 4 6H28Q39 6 35 -2Q31 -7 26 -1" stroke="#edb559" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  </defs>
+  <circle cx="100" cy="84" r="76" fill="url(#seal)" stroke="#ce8c35" stroke-width="2"/>
+  <circle cx="100" cy="84" r="71" fill="none" stroke="#ffcd70" stroke-width="1.6"/>
+  <circle cx="100" cy="84" r="67" fill="none" stroke="#ffd87b" stroke-width="2" stroke-dasharray="1 5"/>
+  <g transform="translate(100 85)">
+    <use href="#horn"/><use href="#horn" transform="scale(-1 1)"/>
+    <path d="M-8 35Q-9 50 0 56Q9 49 8 35" fill="url(#gold)"/>
+    <path d="M-24 -10C-34 9 -19 22 -16 34Q0 52 16 34C19 22 34 9 24 -10Z" fill="#fff2c1" stroke="#96252a" stroke-width="2"/>
+    <path d="M-22 -4C-41 -5 -35 -27 -23 -25C-22 -37 -8 -37 0 -31C12 -41 24 -31 23 -24C40 -24 37 -3 23 -4Q14 3 6 -3Q0 4 -7 -3Q-15 3 -22 -4Z" fill="#fff4ca" stroke="#a63723" stroke-width="2"/>
+    <path d="M-7 -15 0 -23 7 -15 0 -7Z" fill="#d42b26"/>
+    <g stroke="#682225" stroke-width="2.8" stroke-linecap="round" fill="none">
+      <path d="M-18 11Q-14 5 -10 11M10 11Q14 5 18 11M0 27V31Q-3 36 -7 32M0 31Q3 36 7 32"/>
+    </g>
+    <path d="M-5 24Q0 22 5 24L0 29Z" fill="#92202b"/>
+    <g fill="#f79776"><ellipse cx="-17" cy="18" rx="4" ry="2.6"/><ellipse cx="17" cy="18" rx="4" ry="2.6"/></g>
+    <path d="M0 -62 -3 -54 -10 -51 -3 -48 0 -41 3 -48 10 -51 3 -54Z" fill="#ffdf87"/>
+  </g>
+  <use href="#cloud" transform="translate(12 121)"/><use href="#cloud" transform="translate(188 121) scale(-1 1)"/>
+</svg>

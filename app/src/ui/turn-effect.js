@@ -57,3 +57,24 @@ export const turnLeaf = async (page, go, { forward, spread, onto = true }) => {
     }
     await job.finished.catch(() => {})
 }
+
+/** One page pushes the other away sideways, for pages that cannot stand side by side. */
+export const slidePage = async (page, go, forward) => {
+    if (running) { running.skipTransition(); running = null; return go() }
+    const root = document.documentElement, moves = []
+    page.style.viewTransitionName = 'rx-page'
+    root.classList.add('turning')
+    const clean = () => {
+        for (const each of moves) each.cancel()
+        page.style.viewTransitionName = ''
+        root.classList.remove('turning')
+        if (running === job) running = null
+    }
+    const job = running = document.startViewTransition(go)
+    job.finished.then(clean, clean)
+    try { await job.ready } catch { return }
+    const away = forward ? '-100%' : '100%', from = forward ? '100%' : '-100%', timing = { duration: 280, easing: 'cubic-bezier(.2, .6, .3, 1)', fill: 'both' }
+    moves.push(root.animate({ translate: ['0', away] }, { ...timing, pseudoElement: '::view-transition-old(rx-page)' }),
+        root.animate({ translate: [from, '0'] }, { ...timing, pseudoElement: '::view-transition-new(rx-page)' }))
+    await job.finished.catch(() => {})
+}

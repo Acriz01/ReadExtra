@@ -57,7 +57,7 @@ const start = async () => {
     const indexer = new Indexer(store, () => reader.isOpen)
     const localise = () => { library.localise(); reader.localise() }
     const look = () => { library.render(); library.field.redraw() }
-    const settings = () => openSettings({ version: version.version, onLanguage: localise, onLook: look })
+    const settings = () => openSettings({ version: version.version, onLanguage: localise })
     Object.assign(help.places, { settings, advanced: openAdvanced, packs: openPacks, cloud: openCloud, plugins: openPlugins, log: openLog, styles: () => openStyles(look), languages: () => openLanguages(localise) })
     const library = new LibraryView({
         openBook, openSource: source => openSource(source, openBook),

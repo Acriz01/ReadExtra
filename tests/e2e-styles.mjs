@@ -114,6 +114,17 @@ await check('every book is one card with its title, in every style, as covers an
     }
     await size(1100, 800)
 })
+await check('every style shows how far a book has been read, and more for the one read further', async () => {
+    for (const [style, look] of looks) for (const scene of ['grid', 'list']) {
+        await page.evaluate(([style, look]) => readextra.look(style, look), [style, look]); await page.evaluate(scenes[scene])
+        const parts = await page.evaluate(() => [...document.querySelectorAll('.canvas .book')].slice(0, 6).map(el => {
+            const bar = el.querySelector('.read-bar'), i = bar.querySelector('i'), { width, height } = i.getBoundingClientRect(), s = getComputedStyle(i)
+            return [bar.ariaValueNow, width, height, s.transform === 'none' ? width : +s.transform.split(/[(,]/)[2]]
+        }))
+        const less = parts.find(p => p[0] === '37'), more = parts.find(p => p[0] === '96')
+        assert.ok(parts.every(([, w, h]) => w > 1.5 && h > 1.5), `${style} ${look} ${scene}: seen`); assert.ok(more[3] > less[3], `${style} ${look} ${scene}: ${less} ${more}`)
+    }
+})
 await check('the side list can be put away, stays away, and leaves more room for books', async () => {
     await page.evaluate(() => readextra.look('glass', 'light')); await page.evaluate(scenes.grid)
     const columns = () => page.evaluate(() => new Set([...document.querySelectorAll('.canvas .book')].map(el => el.style.left)).size)

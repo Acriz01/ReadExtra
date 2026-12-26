@@ -1,5 +1,6 @@
 // Book covers. A book without one gets a cloth-bound cover with a paper title
 // slip, the way thread-bound books are labelled.
+import { printCover } from './cover-print.js'
 import { h } from './dom.js'
 import { platform } from '../platform/index.js'
 
@@ -12,6 +13,7 @@ const pick = text => {
 export const cover = (book, small) => {
     if (book.c) return h('div.cover', {}, h('img', {
         src: platform.coverURL(book.id, book.c), alt: '', loading: 'lazy', decoding: 'async', draggable: false,
+        onLoad: e => printCover(e.currentTarget),
         onError: e => e.target.parentElement?.replaceWith(cloth(book, small)),
     }))
     return cloth(book, small)

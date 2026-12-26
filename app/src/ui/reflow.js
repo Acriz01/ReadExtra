@@ -80,6 +80,7 @@ export class ReflowViewer extends EventTarget {
     #settings
     #marks = []
     #vertical = false
+    #sided = false
     #sentences = new Map()
     #tapped = 0
     constructor(container, settings) {
@@ -89,7 +90,7 @@ export class ReflowViewer extends EventTarget {
     }
     #emit(name, detail) { this.dispatchEvent(new CustomEvent(name, { detail })) }
 
-    async open(book, { position, marks = [], mode = 'off', translation, rtl, hint } = {}) {
+    async open(book, { position, marks = [], mode = 'off', translation, rtl, hint, downwards } = {}) {
         this.book = book
         this.#mode = mode
         this.#translation = translation
@@ -103,6 +104,9 @@ export class ReflowViewer extends EventTarget {
         // many comics do not say from which side they are read
         const { dir } = book, side = rtl ?? (dir === 'rtl' || dir === 'ltr' ? undefined : hint)
         if (this.isComic && side !== undefined) book.dir = side ? 'rtl' : 'ltr'
+        // nor do all books with lines that run downwards; see #onLoad
+        this.#sided = dir === 'rtl' || dir === 'ltr'
+        if (!this.isComic && !this.#sided && downwards) book.dir = 'rtl'
         this.canMark = !this.isComic
         this.canTranslate = this.canSpeak = this.canFind = !!book.sections[0]?.createDocument && !this.isComic
         await loadConverter(this.#settings.convert)
@@ -153,7 +157,8 @@ export class ReflowViewer extends EventTarget {
             if (mark) this.#emit('mark-tap', { mark, rect: this.#rectOf(range) })
         })
         this.#watchPull(document, view)
-        // text in columns moves up and down; a finger going sideways turns its pages as well
+        // where the browser can only put such pages below each other, a finger going
+        // sideways turns them as well
         view.renderer?.addEventListener('swipe', e => this.#emit('turn', e.detail))
         this.apply(this.#settings, true)
         if (book.strip) view.renderer.landing = this.#landing(position)
@@ -185,7 +190,7 @@ export class ReflowViewer extends EventTarget {
     #watchPull(doc, target) {
         const renderer = () => this.#view?.renderer
         // the page follows the pointer, unless the effect or a comic turns it as a whole
-        const follows = () => !this.turning || !this.isComic && !this.#settings.turnEffect
+        const follows = () => !this.turning || !this.isComic && !this.#settings.turnEffect && !this.stacked
         watchPull(doc, target, {
             start: () => { if (!renderer()) return false; renderer().halt?.() },
             move: (dx, dy) => {
@@ -209,6 +214,8 @@ export class ReflowViewer extends EventTarget {
         })
     }
     get turning() { return this.#settings.flow === 'turn' }
+    /** The browser is too old to put these pages side by side; see turn() in reader.js. */
+    get stacked() { return !!this.#view?.renderer.stacked }
     /** Scrolls by pixels, smoothly when it is a step of a wheel or a key. */
     roll(dx, dy) { this.#view?.renderer.roll?.(dx, dy) }
     pan(dx, dy) { this.#view?.renderer.pan?.(dx, dy) }
@@ -231,6 +238,8 @@ export class ReflowViewer extends EventTarget {
         }
         this.#layout()
         renderer.setStyles(styles(settings))
+        // the pages may stand another way now
+        this.#layout()
         if (!first) this.#emit('settled')
     }
     async reconvert(settings) {
@@ -340,7 +349,7 @@ export class ReflowViewer extends EventTarget {
         renderer.toggleAttribute('free', free)
         set('flow', scroll ? 'scrolled' : 'paginated')
         // the page-turning effect shows its own movement
-        renderer.toggleAttribute('animated', !turnEffect && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        renderer.toggleAttribute('animated', !turnEffect && !this.stacked && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     }
 
     /** Comics that are scrolled can be made wider or narrower. */
@@ -351,7 +360,13 @@ export class ReflowViewer extends EventTarget {
     #onLoad({ doc, index }) {
         if (/^about:/.test(doc.URL)) console.warn('the chapter was not let in:', index, this.book.sections[index]?.id)
         if (this.book.pictures || this.isComic && isPlainPage(doc, getViewport(doc, this.book.rendition?.viewport))) makePage(doc)
-        const vertical = /^vertical/.test(doc.defaultView.getComputedStyle(doc.body).writingMode)
+        const { writingMode } = doc.defaultView.getComputedStyle(doc.body)
+        const vertical = /^vertical/.test(writingMode), leftwards = writingMode === 'vertical-rl'
+        if (!this.isComic) {
+            // such a book is read from the right, with its pictures and all
+            if (leftwards && !this.#sided && this.book.dir !== 'rtl') { this.book.dir = 'rtl'; this.#emit('downwards') }
+            this.rtl = leftwards || this.book.dir === 'rtl'
+        }
         if (vertical !== this.#vertical) { this.#vertical = vertical; queueMicrotask(() => this.resize()) }
         const convert = getConverter(this.#settings.convert)
         if (convert) convertDocument(doc, convert)
