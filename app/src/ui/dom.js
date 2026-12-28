@@ -1,5 +1,6 @@
 // Small DOM helpers plus the overlays used everywhere: sheets, menus, toasts.
 import { t } from '../i18n/index.js'
+import { platform } from '../platform/index.js'
 import { icon } from './icons.js'
 
 export const h = (tag, props = {}, ...children) => {
@@ -158,8 +159,11 @@ export const toggle = (label, value, onChange, hint) => {
 }
 
 export const copyText = async text => {
-    try { await navigator.clipboard.writeText(text) }
-    catch {
+    try {
+        if (platform.copy) await platform.copy(text)
+        // it may also wait for ever instead of refusing
+        else await Promise.race([navigator.clipboard.writeText(text), new Promise((_, refuse) => setTimeout(refuse, 700))])
+    } catch {
         // some Android versions refuse the modern way
         const field = h('textarea', { value: text, style: { position: 'fixed', opacity: 0 } })
         document.body.append(field)

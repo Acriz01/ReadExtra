@@ -1,6 +1,6 @@
 // Reads titles, authors and covers in the background, one book at a time.
 import { openFile, platform } from '../platform/index.js'
-import { openBook, readMetadata } from '../book/open.js'
+import { openBook, readMetadata, readWordAuthor } from '../book/open.js'
 import { openPdf } from '../book/pdf.js'
 import { parseFileName, withoutSite } from './files.js'
 
@@ -51,6 +51,8 @@ const read = async book => {
     const fromName = parseFileName(book.p)
     if (book.f === 'TXT') return { ...fromName, cover: null }
     const file = await openFile(book.p, book.s)
+    // the title in it is mostly that of the first document it was once made from
+    if (book.f === 'WORD') return { title: fromName.title, author: fromName.author || await readWordAuthor(file), cover: null }
     if (book.f === 'PDF') {
         const { doc, close } = await openPdf(file)
         try {

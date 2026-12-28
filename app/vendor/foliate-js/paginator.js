@@ -437,7 +437,7 @@ class View {
         return this.#overlayer
     }
     destroy() {
-        if (this.document) this.#observer.unobserve(this.document.body)
+        if (this.document?.body) this.#observer.unobserve(this.document.body) // ReadExtra: closed before the page was there
     }
 }
 
@@ -1105,6 +1105,7 @@ export class Paginator extends HTMLElement {
                     doc.head.prepend($styleBefore)
                     const $style = doc.createElement('style')
                     doc.head.append($style)
+                    $styleBefore.dataset.rx = $style.dataset.rx = '' // ReadExtra
                     this.#styleMap.set(doc, [$styleBefore, $style])
                 }
                 onLoad?.({ doc, index })
@@ -1245,10 +1246,10 @@ export class Paginator extends HTMLElement {
 
         // NOTE: needs `requestAnimationFrame` in Chromium
         requestAnimationFrame(() =>
-            this.#background.style.background = getBackground(this.#view.document))
+            this.#view && (this.#background.style.background = getBackground(this.#view.document))) // ReadExtra: the book may be closed by then
 
         // needed because the resize observer doesn't work in Firefox
-        this.#view?.document?.fonts?.ready?.then(() => this.#view.expand())
+        this.#view?.document?.fonts?.ready?.then(() => this.#view?.expand())
     }
     focusView() {
         this.#view.document.defaultView.focus()

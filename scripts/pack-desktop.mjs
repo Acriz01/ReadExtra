@@ -10,7 +10,7 @@ execFileSync(process.execPath, ['scripts/build-app.mjs'], { stdio: 'inherit' })
 
 const documents = [
     ['EPUB', ['epub'], 'org.idpf.epub-container'], ['PDF', ['pdf'], 'com.adobe.pdf'], ['Text', ['txt'], 'public.plain-text'],
-    ['Kindle', ['mobi', 'azw', 'azw3', 'prc'], null], ['FictionBook', ['fb2'], null], ['Comic', ['cbz'], null],
+    ['Kindle', ['mobi', 'azw', 'azw3', 'prc'], null], ['FictionBook', ['fb2'], null], ['Comic', ['cbz'], null], ['Word', ['docx', 'docm', 'doc'], null],
 ].map(([name, extensions, type]) => ({
     CFBundleTypeName: name, CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate',
     ...(type ? { LSItemContentTypes: [type] } : { CFBundleTypeExtensions: extensions }),

@@ -21,12 +21,12 @@ import java.util.Set;
 /** Everything that touches the disk. Free of Android classes, so it is tested on a plain JVM. */
 final class Files {
     private static final Set<String> BOOKS = new HashSet<>(Arrays.asList(
-            "epub", "pdf", "txt", "mobi", "azw", "azw3", "prc", "fb2", "fbz", "cbz"));
+            "epub", "pdf", "txt", "mobi", "azw", "azw3", "prc", "fb2", "fbz", "cbz", "docx", "docm", "doc"));
 
     // asking whether these are folders costs a visit to the disk each, and there can be thousands on a memory card
     private static final Set<String> OTHER = new HashSet<>(Arrays.asList(
             "jpg", "jpeg", "png", "gif", "webp", "heic", "dng", "mp4", "mkv", "mov", "avi", "webm", "mp3", "flac", "m4a", "ogg", "opus", "wav",
-            "zip", "rar", "7z", "apk", "html", "css", "js", "json", "xml", "db", "log", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "srt", "ass", "lrc"));
+            "zip", "rar", "7z", "apk", "html", "css", "js", "json", "xml", "db", "log", "xls", "xlsx", "ppt", "pptx", "srt", "ass", "lrc"));
     private static boolean isOther(String name) {
         int dot = name.lastIndexOf('.');
         return dot > 0 && OTHER.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT));
@@ -65,7 +65,8 @@ final class Files {
     private static void walk(File dir, File[] entries, boolean wholePhone, int depth, List<Found> out, List<String> unreadable) {
         for (File file : entries) {
             String name = file.getName();
-            if (name.startsWith(".")) continue;
+            // Word keeps a "~$" file beside one that is open
+            if (name.startsWith(".") || name.startsWith("~$")) continue;
             // looking at the name first avoids asking the disk about every photo
             if (isBook(name) && file.isFile()) {
                 long size = file.length();

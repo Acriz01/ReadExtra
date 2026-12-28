@@ -10,7 +10,7 @@ const file = (p, s = 100, m = 1) => ({ p, s, m })
 const start = () => mergeScan([], { roots: root(true), files: [
     file('G:\\書\\《云海漫游手册》作者：张三.txt', 100, 1),
     file('G:\\書\\奇幻\\三體 死神永生.epub', 200, 2),
-    file('G:\\書\\notes.docx', 5, 3),
+    file('G:\\書\\notes.xlsx', 5, 3),
 ] }).books
 
 test('new files appear without asking, other files are ignored', () => {

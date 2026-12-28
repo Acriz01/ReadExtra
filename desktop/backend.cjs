@@ -6,7 +6,7 @@ const http = require('node:http')
 const path = require('node:path')
 const { Readable } = require('node:stream')
 
-const BOOK = /\.(epub|pdf|txt|mobi|azw3?|prc|fb2|fb2\.zip|fbz|cbz)$/i
+const BOOK = /\.(epub|pdf|txt|mobi|azw3?|prc|fb2|fb2\.zip|fbz|cbz|docx|docm|doc)$/i
 const SKIP = new Set(['$recycle.bin', 'system volume information', 'node_modules', '__macosx'])
 const MIME = {
     html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8',
@@ -92,7 +92,7 @@ class Backend {
             if (entry.isDirectory()) {
                 if (depth < 24 && !SKIP.has(name.toLowerCase()))
                     jobs.push(this.#walk(full, files, depth + 1, unreadable).catch(() => unreadable.push(full)))
-            } else if (BOOK.test(name)) {
+            } else if (BOOK.test(name) && !name.startsWith('~$')) { // Word keeps such a file beside one that is open
                 jobs.push(fsp.stat(full).then(stat => {
                     if (stat.isFile()) files.set(full, { p: full, s: stat.size, m: Math.round(stat.mtimeMs) })
                 }).catch(() => unreadable.push(full)))

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, powerSaveBlocker, protocol, session, shell } = require('electron')
+const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, powerSaveBlocker, protocol, session, shell } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Backend, BOOK, awaitSignIn } = require('./backend.cjs')
@@ -153,6 +153,12 @@ app.whenReady().then(() => {
     ipcMain.handle('pick-folder', async (_, title) => {
         const { filePaths } = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'multiSelections'] })
         return filePaths
+    })
+    ipcMain.handle('copy', (_, text) => clipboard.writeText(String(text)))
+    ipcMain.handle('pick-book', async (_, title) => {
+        const extensions = ['epub', 'pdf', 'docx', 'doc', 'docm', 'txt', 'mobi', 'azw3', 'azw', 'prc', 'fb2', 'fbz', 'cbz']
+        const { filePaths } = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: [{ name: 'ReadExtra', extensions }] })
+        return filePaths[0] ? backend.stat(filePaths[0]) : null
     })
     ipcMain.handle('pick-plugin', async (_, title) => {
         const { filePaths } = await dialog.showOpenDialog(win, {

@@ -44,6 +44,7 @@ export const android = rx && {
     saveCover: async (id, base64) => rx.saveCover(id, base64),
     deleteCovers: async ids => rx.deleteCovers(JSON.stringify(ids)),
     listFolders: async path => (await fetch('/~folders?' + new URLSearchParams({ p: path ?? '' }))).json(),
+    pickBook: async () => { const file = await call('pick-book', {}); return file.p ? file : null },
     pickPlugin: async () => {
         const { name, blob } = await call('pick-plugin', {})
         if (!name) return null

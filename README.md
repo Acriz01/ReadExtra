@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-免費的本地電子書閱讀器，支援 Windows、macOS（M 系列晶片）和 Android。目前版本 0.6.0。
+免費的本地電子書閱讀器，支援 Windows、macOS（M 系列晶片）和 Android。目前版本 0.7.1。
 
 > [!WARNING]
 > **這是早期版本**，功能只經過部分測試，使用時可能會遇到問題。遇到問題請到 [GitHub 回報](https://github.com/Acriz01/ReadExtra/issues)，可以附上「設定 → 進階 → 問題紀錄」存成的檔案（內容包含資料夾和檔案名稱，請先看過）。
@@ -33,7 +33,7 @@
 Windows（在 PowerShell 執行）：
 
 ```powershell
-$v = "0.6.0"
+$v = "0.7.1"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS（在終端機執行）：
 
 ```sh
-v=0.6.0
+v=0.7.1
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,7 +58,7 @@ npm run packs   # 內建的中英日翻譯模組，可以省略
 npm start
 ```
 
-把 `0.6.0` 換成想要的版本號，就能下載其他版本。Android 請直接用上面的 APK。
+把 `0.7.1` 換成想要的版本號，就能下載其他版本。Android 請直接用上面的 APK。
 
 ## 使用方式
 
@@ -66,13 +66,17 @@ npm start
 2. 之後放進去的書會自動出現，刪掉的書會自動消失。電腦版會自動偵測；手機回到書庫時會自動檢查，也可以把清單往下拉來更新。
 3. 點書就能閱讀。
 
+只想看一個檔案，不加入書庫：按側邊「按資料夾」，再按「打開檔案」；電腦也可以按 Ctrl＋O，或把檔案拖進視窗。
+
 想暫時隱藏某個資料夾，到「設定 → 書籍資料夾」關掉它的開關（有兩個以上的資料夾時才會出現）。裡面的書會從書庫、瀏覽和搜尋結果消失，進度會保留。這不是密碼保護，打開設定的人還是看得到資料夾名稱。
 
 ReadExtra 平常只讀取書檔，不會修改或刪除。只有兩個例外，都要你自己打開：[刪除書檔](#刪除書檔)，以及從 NAS 或 Calibre 外掛下載書（檔案會存進書籍資料夾裡的 `ReadExtra` 資料夾）。
 
 忘記怎麼操作時，按側邊下方的問號（電腦也可以按 F1），打字就能查詢每一項功能。
 
-支援格式：EPUB、PDF、TXT、MOBI、AZW3、AZW、PRC、FB2、CBZ。有版權保護（DRM）的書無法開啟。
+支援格式：EPUB、PDF、Word（DOCX、DOC）、TXT、MOBI、AZW3、AZW、PRC、FB2、CBZ。有版權保護（DRM）的書和設了密碼的 Word 檔無法開啟。
+
+Word 檔會重新排成適合螢幕的頁面，不是照紙本的分頁。舊格式 DOC 只顯示文字、表格和註腳，沒有圖片；想看圖片，先用 Word 另存成 DOCX。
 
 介面語言：繁體中文、簡體中文、英文、日文、韓文、德文、法文、西班牙文。
 
@@ -105,7 +109,7 @@ ReadExtra 平常只讀取書檔，不會修改或刪除。只有兩個例外，�
 - **電腦：** 按頁面左右的箭頭、方向鍵、空白鍵或滑鼠滾輪。也可以在空白處按住滑鼠左右拖，或在文字上快速一撥。
 - **手機：** 點畫面左右兩側，或左右滑動。
 
-直排的書從右往左讀：往右滑，或按左側的箭頭，就是下一頁。書裡的圖片頁也是同一個方向。
+直排的書從右往左讀：往右滑，或按左側的箭頭，就是下一頁。書裡的圖片頁也是同一個方向。覺得直排不好讀，可以[改成橫排](#版面)。
 
 想用別的按鍵翻頁，在「版面 → 翻頁鍵」加上自己順手的鍵。
 
@@ -114,6 +118,7 @@ ReadExtra 平常只讀取書檔，不會修改或刪除。只有兩個例外，�
 閱讀時按「版面」：
 
 - **文字：** 大小、顏色、行距、字型、邊界、繁簡轉換
+- **文字排列：** 照原書直排，或改成橫排。只有直排的書會出現，選了之後其他直排書也照用
 - **背景：** 五種現成的顏色，或自己調色
 - **頁面：** 單頁、雙頁，以及翻頁特效（預設關閉）
 - **翻頁：** 左右翻頁、上下捲動、左右捲動

@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.6.0.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.7.1.
 
 > [!WARNING]
 > **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues). You can attach the file from Settings → Advanced → Problem log. It names folders and book files, so look it over first.
@@ -33,7 +33,7 @@ To update, replace the old program on Windows and Mac, or install the new APK on
 Windows (in PowerShell):
 
 ```powershell
-$v = "0.6.0"
+$v = "0.7.1"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS (in Terminal):
 
 ```sh
-v=0.6.0
+v=0.7.1
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,7 +58,7 @@ npm run packs   # the built-in Chinese, English and Japanese translation, option
 npm start
 ```
 
-Change `0.6.0` to get another version. For Android, use the APK above.
+Change `0.7.1` to get another version. For Android, use the APK above.
 
 ## How to use it
 
@@ -66,13 +66,17 @@ Change `0.6.0` to get another version. For Android, use the APK above.
 2. New books show up by themselves and deleted ones disappear. The desktop app notices changes at once. The phone checks whenever you return to the library, or when you pull the list down.
 3. Open a book and read.
 
+To read one file without adding it to the library, press “By folder” at the side and then “Open a file”. On a computer you can also press Ctrl+O or drag the file into the window.
+
 To hide a folder for a while, switch it off in the settings under the book folders. The switches appear once there are two folders. Its books leave the library, the browse lists and the search, and your progress is kept. This is not a password: anyone who opens the settings still sees the name of the folder.
 
 ReadExtra normally only reads your book files. It never changes or deletes them. There are two exceptions, and you have to turn on both yourself: [deleting files](#deleting-files), and downloading books with the NAS or Calibre plugin (they go into a folder named `ReadExtra` inside your book folder).
 
 If you forget how something works, press the question mark at the bottom of the side list (or F1 on a computer) and type what you are looking for.
 
-Formats: EPUB, PDF, TXT, MOBI, AZW3, AZW, PRC, FB2, CBZ. Copy-protected (DRM) books cannot be opened.
+Formats: EPUB, PDF, Word (DOCX, DOC), TXT, MOBI, AZW3, AZW, PRC, FB2, CBZ. Copy-protected (DRM) books and Word files with a password cannot be opened.
+
+Word files are laid out anew to fit the screen, not page by page as on paper. The old DOC format shows text, tables and notes but no pictures; to see those, save the file as DOCX in Word first.
 
 Interface languages: Traditional Chinese, Simplified Chinese, English, Japanese, Korean, German, French, Spanish.
 
@@ -105,7 +109,7 @@ To see more books at once, put the side list away with the icon beside the name 
 - **Computer:** press the arrows beside the page, or use the arrow keys, the space bar or the mouse wheel. You can also hold the mouse on an empty spot and drag sideways, or flick quickly over the text.
 - **Phone:** tap the left or right side of the screen, or swipe.
 
-Books with lines that run downwards are read from the right: swipe to the right, or press the arrow on the left, for the next page. Picture pages in such a book turn the same way.
+Books with lines that run downwards are read from the right: swipe to the right, or press the arrow on the left, for the next page. Picture pages in such a book turn the same way. If you prefer lines that run across, [change it under Layout](#layout).
 
 To turn pages with another key, add it under Layout → Keys for turning.
 
@@ -114,6 +118,7 @@ To turn pages with another key, add it under Layout → Keys for turning.
 Press “Layout” while reading:
 
 - **Text:** size, colour, line spacing, typeface, margins, Chinese script
+- **Direction of lines:** downwards as in the book, or across. Only shown for books with lines that run downwards, and used for all of them
 - **Background:** five ready colours, or one of your own
 - **Pages:** one or two, and a page-turning effect (off by default)
 - **Turning:** page by page, scroll down, or scroll sideways

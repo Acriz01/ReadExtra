@@ -58,7 +58,7 @@ ${LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.code}" href="https://a
 <div class="phones">${['phone', 'phone-wood', 'phone-listen'].map((id, i) => `<img src="assets/${code}-${id}.webp" width="640" height="1250" loading="lazy" alt="${esc(T.phoneShots[i])}">`).join('')}</div></section>
 
 <section><div class="card"><h2>${T.more}</h2><dl class="facts">${T.facts.map(([name, what]) => `<div><dt>${name}</dt><dd>${what}</dd></div>`).join('')}</dl>
-<div class="formats"><b>${T.formats}</b>${['EPUB', 'PDF', 'TXT', 'MOBI', 'AZW3', 'AZW', 'PRC', 'FB2', 'CBZ'].map(f => `<span>${f}</span>`).join('')}<p class="note">${T.noDrm}</p></div></div></section>
+<div class="formats"><b>${T.formats}</b>${['EPUB', 'PDF', 'Word', 'TXT', 'MOBI', 'AZW3', 'AZW', 'PRC', 'FB2', 'CBZ'].map(f => `<span>${f}</span>`).join('')}<p class="note">${T.noDrm}</p></div></div></section>
 
 <section><div class="card"><h2>${breaks(T.safe)}</h2><div class="safe">${T.safeList.map(([name, what]) => `<div><h3>${name}</h3><p>${what}</p></div>`).join('')}</div></div></section>
 

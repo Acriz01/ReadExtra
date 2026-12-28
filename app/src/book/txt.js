@@ -18,6 +18,8 @@ const FRAME = '=＝*＊#＃~～☆★◆◇●○■□▲△▼▽•_\\-—─
 const FRAMED = new RegExp(`^[${FRAME}【〖\\[\\s　]+|[${FRAME}】〗\\]\\s　]+$`, 'g')
 const bare = line => line.replace(FRAMED, '').replace(/^(第[^】\]〗]{1,12})[】\]〗]\s*/, '$1 ')
 const isChapter = line => CHAPTER.test(line) || CHAPTER.test(bare(line))
+/** For other kinds of file whose headings are only lines of text. */
+export const isHeadingLine = isChapter
 const numberOf = title => title.match(new RegExp(`^(?:正文\\s*)?第\\s*${NUM}{1,9}\\s*[章节節回]`))?.[0].replace(/\s/g, '')
 
 const CHUNK = 8000

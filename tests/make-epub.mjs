@@ -2,7 +2,7 @@
 import { crc32 } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 
-const zip = files => {
+export const zip = files => {
     const parts = [], list = []
     let at = 0
     for (const [name, content] of files) {

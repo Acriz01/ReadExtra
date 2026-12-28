@@ -127,6 +127,7 @@ const start = async () => {
         openBook({ id: 'x' + id.toString(36), p, s, m, f: FORMATS[extOf(p)], t: title, a: author }, { transient: true })
     }
     platform.onOpenFile(openPath)
+    library.openFile = async () => { const file = await platform.pickBook(t('file.open')).catch(() => null); if (file) openPath(file) }
     if (platform.pathOf) {
         addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() })
         addEventListener('drop', async e => {
@@ -151,6 +152,7 @@ const start = async () => {
         if (e.key === 'F1') { e.preventDefault(); if (!document.querySelector('.help')) openHelp() }
         if (reader.isOpen || document.querySelector('.scrim')) return
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); library.focusSearch() }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); library.openFile() }
         if (e.key === 'F5' || (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') { e.preventDefault(); library.refresh() }
     }, true)
     addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, .textLayer')) e.preventDefault() })

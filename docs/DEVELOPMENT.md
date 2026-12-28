@@ -8,10 +8,12 @@
 | --- | --- |
 | `app/src/library` | 掃描結果合併、搜尋、讀取書名與封面 |
 | `app/src/book` | 開啟各種格式、純文字分章、書內搜尋、分句 |
-| `app/src/ui` | 畫面。`reflow.js` 顯示 EPUB、MOBI、AZW3、TXT；`pdf-viewer.js` 顯示 PDF |
+| `app/src/ui` | 畫面。`reflow.js` 顯示 EPUB、MOBI、AZW3、TXT、Word；`pdf-viewer.js` 顯示 PDF |
 | `app/src/speech` | 朗讀 |
 | `app/src/plugins` | 外掛 |
 | `app/src/platform` | 共用程式與各平台之間唯一的接點 |
+| `app/src/book/word` | Word 檔轉成書頁。`docx.js` 讀新格式，`doc.js` 讀 2003 以前的格式，`numbers.js` 計算「一、（一）」這類自動編號，`math.js` 轉換公式，`book.js` 分章 |
+| `app/src/book/across.js` | 把直排改成橫排：邊距、框線、標點跟著轉 |
 | `app/src/translate` | 翻譯：語言判斷、模組下載、引擎、譯文存檔 |
 | `app/src/cloud` | 備份與同步。`merge.js` 是合併規則，`places.js` 是存放位置 |
 | `app/src/i18n` | 介面文字，八種語言 |
@@ -48,6 +50,7 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 - 實機流程測試：`ELECTRON=<electron 執行檔> BOOKS=<測試書資料夾> node tests/e2e.mjs`
 - 翻頁、捲動、漫畫、顏色、多選的測試：同樣的環境變數，執行 `node tests/e2e-reading.mjs`
 - 直排書與圖片頁的翻頁方向、內容有沒有遺漏：會自行建立測試書籍，執行 `ELECTRON=<electron 執行檔> node tests/e2e-sides.mjs`
+- Word 檔的編號、註腳、公式、表格、直排：會自行建立測試文件，執行 `ELECTRON=<electron 執行檔> node tests/e2e-word.mjs`
 - 每種風格的文字是否清楚、書籍卡有沒有重疊、進度條、側邊欄收合的測試：同樣的環境變數，執行 `node tests/e2e-styles.mjs`
 - 用手指翻頁的測試（每種格式）：同樣的環境變數，執行 `node tests/e2e-touch.mjs`
 - 翻譯、編輯、備份的測試：先執行 `node tests/mock-server.mjs`（代替 Google 和 Mozilla 的伺服器），再執行 `ELECTRON=… FOREIGN=<外文書資料夾> node tests/e2e-translate.mjs`

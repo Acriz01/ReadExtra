@@ -3,7 +3,7 @@ const names = { 'zh-Hant': '繁體中文', 'zh-Hans': '简体中文', en: 'Engli
 export const LANGUAGES = [['zh-Hant', 'index.html'], ['zh-Hans', 'zh-Hans.html'], ['en', 'en.html']].map(([code, file]) => ({ code, file, name: names[code] }))
 export const TEXTS = {
 'zh-Hant': {
-    title: 'ReadExtra：免費的電子書閱讀器', about: '免費的本地電子書閱讀器，支援 Windows、macOS 和 Android。可以讀 EPUB、PDF、TXT、MOBI、AZW3，還能離線翻譯和朗讀。',
+    title: 'ReadExtra：免費的電子書閱讀器', about: '免費的本地電子書閱讀器，支援 Windows、macOS 和 Android。可以讀 EPUB、PDF、Word、TXT、MOBI、AZW3，還能離線翻譯和朗讀。',
     nav: ['功能', '下載', '原始碼'], language: '語言',
     h1: ['把書放進資料夾，', '打開就能讀。'], lead: '免費的電子書閱讀器，支援 Windows、Mac 和 Android。不用帳號，沒有廣告，書都留在你的裝置上。',
     get: '下載 {os} 版', early: ['這是早期版本', '功能只經過部分測試，使用時可能會遇到問題。', '回報問題'], others: '其他版本', star: '到 GitHub 給星星', ios: '目前沒有 iPhone 和 iPad 版。', styles: '三十一種風格，點一下換一種', style: { glass: '預設', mac: 'Mac 風格', win7: 'Win7 風格', plain: '簡潔', aurora: '極光', wood: '木書櫃', grandlibrary: '古典圖書館', leather: '皮革燙金', kraft: '牛皮紙', indexcard: '卡片目錄', ruled: '方格筆記', newsprint: '報紙', chalkboard: '白板與黑板', blueprint: '藍圖', ink: '水墨', celadon: '青瓷', indigo: '藍染', sakura: '櫻花', wave: '青海波', deco: '裝飾藝術', pop: '普普漫畫', terrazzo: '磨石子', film: '電影膠卷', dots: '點陣螢幕', terminal: '終端機', classicmac: 'Classic Mac OS', pcb: 'PCB 電路', cyber: '賽博朋克', steam: '蒸氣朋克', christmas: '聖誕節', springram: '福羊迎春' }, shot: 'ReadExtra 的書庫，風格是{style}',
@@ -18,7 +18,7 @@ export const TEXTS = {
     shell: '用指令下載', shellNote: 'Windows（PowerShell）', shellNote2: 'macOS（終端機）', all: '所有版本、外掛和翻譯模組', foot: '回報問題', license: '授權：GPL-3.0', langs: '介面有繁體中文、简体中文、English、日本語、한국어、Deutsch、Français、Español。', sample: '畫面中的書都是公共領域的作品，封面為示範而畫。', copy: '複製', copied: '已複製',
 },
 'zh-Hans': {
-    title: 'ReadExtra：免费的电子书阅读器', about: '免费的本地电子书阅读器，支持 Windows、macOS 和 Android。可以读 EPUB、PDF、TXT、MOBI、AZW3，还能离线翻译和朗读。',
+    title: 'ReadExtra：免费的电子书阅读器', about: '免费的本地电子书阅读器，支持 Windows、macOS 和 Android。可以读 EPUB、PDF、Word、TXT、MOBI、AZW3，还能离线翻译和朗读。',
     nav: ['功能', '下载', '源代码'], language: '语言',
     h1: ['把书放进文件夹，', '打开就能读。'], lead: '免费的电子书阅读器，支持 Windows、Mac 和 Android。不用账号，没有广告，书都留在你的设备上。',
     get: '下载 {os} 版', early: ['这是早期版本', '功能只经过部分测试，使用时可能会遇到问题。', '反馈问题'], others: '其他版本', star: '到 GitHub 点星星', ios: '目前没有 iPhone 和 iPad 版。', styles: '三十一种风格，点一下换一种', style: { glass: '默认', mac: 'Mac 风格', win7: 'Win7 风格', plain: '简洁', aurora: '极光', wood: '木书柜', grandlibrary: '古典图书馆', leather: '皮革烫金', kraft: '牛皮纸', indexcard: '卡片目录', ruled: '方格笔记', newsprint: '报纸', chalkboard: '白板与黑板', blueprint: '蓝图', ink: '水墨', celadon: '青瓷', indigo: '蓝染', sakura: '樱花', wave: '青海波', deco: '装饰艺术', pop: '波普漫画', terrazzo: '水磨石', film: '电影胶片', dots: '点阵屏幕', terminal: '终端机', classicmac: 'Classic Mac OS', pcb: 'PCB 电路', cyber: '赛博朋克', steam: '蒸汽朋克', christmas: '圣诞节', springram: '福羊迎春' }, shot: 'ReadExtra 的书库，风格是{style}',
@@ -33,7 +33,7 @@ export const TEXTS = {
     shell: '用命令下载', shellNote: 'Windows（PowerShell）', shellNote2: 'macOS（终端）', all: '所有版本、插件和翻译模块', foot: '反馈问题', license: '许可证：GPL-3.0', langs: '界面有繁體中文、简体中文、English、日本語、한국어、Deutsch、Français、Español。', sample: '画面中的书都是公共领域的作品，封面为演示而画。', copy: '复制', copied: '已复制',
 },
 en: {
-    title: 'ReadExtra: a free e-book reader', about: 'A free e-book reader for Windows, macOS and Android. Opens EPUB, PDF, TXT, MOBI and AZW3, translates offline and reads aloud.',
+    title: 'ReadExtra: a free e-book reader', about: 'A free e-book reader for Windows, macOS and Android. Opens EPUB, PDF, Word, TXT, MOBI and AZW3, translates offline and reads aloud.',
     nav: ['Features', 'Download', 'Source code'], language: 'Language',
     h1: ['Put books in a folder.', 'Open one and read.'], lead: 'A free e-book reader for Windows, Mac and Android. No account, no ads, and your books stay on your own device.',
     get: 'Download for {os}', early: ['This is an early version', 'Its features have only been partly tested, so you may run into problems.', 'Report a problem'], others: 'Other systems', star: 'Star on GitHub', ios: 'There is no version for iPhone and iPad yet.', styles: 'Thirty-one styles. Press one to change it', style: { glass: 'Standard', mac: 'Mac style', win7: 'Win7 style', plain: 'Plain', aurora: 'Aurora', wood: 'Wooden bookcase', grandlibrary: 'Grand Library', leather: 'Gilt leather', kraft: 'Kraft paper', indexcard: 'Card catalogue', ruled: 'Squared paper', newsprint: 'Newspaper', chalkboard: 'White and black board', blueprint: 'Blueprint', ink: 'Ink wash', celadon: 'Celadon', indigo: 'Indigo dye', sakura: 'Cherry blossom', wave: 'Seigaiha', deco: 'Art Deco', pop: 'Pop art', terrazzo: 'Terrazzo', film: 'Filmstrip', dots: 'Dot matrix', terminal: 'Terminal', classicmac: 'Classic Mac OS', pcb: 'PCB', cyber: 'Cyberpunk', steam: 'Steampunk', christmas: 'Christmas', springram: 'Year of the Sheep' }, shot: 'The library in ReadExtra, style: {style}',

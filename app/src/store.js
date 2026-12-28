@@ -11,7 +11,7 @@ export const DEFAULTS = {
     language: 'auto', appearance: 'auto', style: 'glass', deleteFiles: false, view: phone ? 'list' : 'grid', sort: 'added',
     reader: {
         fontSize: phone ? 19 : 20, lineHeight: 1.8, margin: 'normal', font: 'book', theme: 'white',
-        pages: 'auto', pdfPages: 'auto', convert: 'none',
+        pages: 'auto', pdfPages: 'auto', convert: 'none', lines: 'book',
         // how one gets on: page by page, or scrolling in one direction or the other
         flow: 'turn', pdfFlow: 'turn', turnEffect: false, pdfColours: 'auto',
         ownPaper: '#e8e0f0', ink: 'auto', ownInk: '#1f3f6e',

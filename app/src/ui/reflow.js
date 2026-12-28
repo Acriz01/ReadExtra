@@ -10,6 +10,7 @@ import { detectLanguage } from '../translate/languages.js'
 import { SectionTranslation, translateDocument } from '../translate/section.js'
 import { readMetadata } from '../book/open.js'
 import { contrast, inkOn, isColour, isDark } from '../text/colour.js'
+import { layAcross } from '../book/across.js'
 import { isPictureBook, isPlainPage, makePage } from '../book/pictures.js'
 import { watchPull, watchSwipe } from './pull.js'
 
@@ -80,7 +81,11 @@ export class ReflowViewer extends EventTarget {
     #settings
     #marks = []
     #vertical = false
-    #sided = false
+    #side
+    #known = false
+    /** The lines of this book run downwards, or are likely to. */
+    isDownwards = false
+    get canLayAcross() { return this.#known }
     #sentences = new Map()
     #tapped = 0
     constructor(container, settings) {
@@ -105,8 +110,11 @@ export class ReflowViewer extends EventTarget {
         const { dir } = book, side = rtl ?? (dir === 'rtl' || dir === 'ltr' ? undefined : hint)
         if (this.isComic && side !== undefined) book.dir = side ? 'rtl' : 'ltr'
         // nor do all books with lines that run downwards; see #onLoad
-        this.#sided = dir === 'rtl' || dir === 'ltr'
-        if (!this.isComic && !this.#sided && downwards) book.dir = 'rtl'
+        this.#side = dir
+        // it may open with a picture: such books from East Asia hardly ever have lines that run across
+        this.#known = !this.isComic && !!downwards
+        this.isDownwards = !this.isComic && (!!downwards || dir === 'rtl' && /^(zh|ja|ko)/i.test(this.language))
+        this.#takeSide()
         this.canMark = !this.isComic
         this.canTranslate = this.canSpeak = this.canFind = !!book.sections[0]?.createDocument && !this.isComic
         await loadConverter(this.#settings.convert)
@@ -171,6 +179,12 @@ export class ReflowViewer extends EventTarget {
         const { index, within } = this.#view.renderer.edge
         cfi = this.#view.getCFI(index)
         return within > .01 ? cfi.replace(/(![^)]*)?\)$/, `!/4@0:${(within * 100).toFixed(1)})`) : cfi
+    }
+    /** From which side a book of text is read; see also layAcross(). */
+    #takeSide() {
+        if (this.isComic || !this.isDownwards) return
+        const said = this.#side === 'rtl' || this.#side === 'ltr'
+        this.book.dir = this.#settings.lines === 'across' ? 'ltr' : said ? this.#side : 'rtl'
     }
     /** From which side a comic is read. */
     async setDirection(rtl) {
@@ -247,6 +261,13 @@ export class ReflowViewer extends EventTarget {
         await loadConverter(settings.convert)
         this.#settings = settings
         await this.#reload()
+    }
+    /** Lines that run downwards are shown as they are, or across. */
+    async setLines(settings) {
+        this.#settings = settings
+        this.#takeSide()
+        await this.#reload()
+        this.#emit('settled')
     }
     #reload() { return this.#view.renderer.reload(this.#view.resolveNavigation(this.location.at).anchor) }
 
@@ -361,10 +382,17 @@ export class ReflowViewer extends EventTarget {
         if (/^about:/.test(doc.URL)) console.warn('the chapter was not let in:', index, this.book.sections[index]?.id)
         if (this.book.pictures || this.isComic && isPlainPage(doc, getViewport(doc, this.book.rendition?.viewport))) makePage(doc)
         const { writingMode } = doc.defaultView.getComputedStyle(doc.body)
-        const vertical = /^vertical/.test(writingMode), leftwards = writingMode === 'vertical-rl'
+        const downwards = /^vertical/.test(writingMode) && !this.isComic
+        const across = downwards && this.#settings.lines === 'across'
+        const vertical = downwards && !across, leftwards = !across && writingMode === 'vertical-rl'
+        if (across) layAcross(doc, writingMode)
         if (!this.isComic) {
             // such a book is read from the right, with its pictures and all
-            if (leftwards && !this.#sided && this.book.dir !== 'rtl') { this.book.dir = 'rtl'; this.#emit('downwards') }
+            if (downwards && !this.#known) {
+                this.#known = this.isDownwards = true
+                this.#takeSide()
+                this.#emit('downwards')
+            }
             this.rtl = leftwards || this.book.dir === 'rtl'
         }
         if (vertical !== this.#vertical) { this.#vertical = vertical; queueMicrotask(() => this.resize()) }

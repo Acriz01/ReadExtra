@@ -112,9 +112,37 @@ await check('the place stays when scrolling is chosen and left again', async () 
     for (const flow of ['vertical', 'horizontal']) { await set({ flow }); await set({ flow: 'turn' }); assert.ok(Math.abs(await place() - at) < .06, `${flow}: ${at} became ${await place()}`) }
     await swipe(...toRight); assert.ok(await place() > at)
 })
+await check('lines that run downwards can be laid across: distances, punctuation and pages turn with them', async () => {
+    const style = '<style>html{writing-mode:vertical-rl} .in{margin-top:3em;margin-right:1em} .box{height:12em;border-right:2px solid red} img{width:80px;height:40px}</style>'
+    const shown = () => page.evaluate(() => {
+        const doc = document.querySelector('foliate-view').renderer.getContents()[0].doc, { style, ...rest } = {}, look = q => { const e = doc.querySelector(q); return e && doc.defaultView.getComputedStyle(e) }
+        const p = look('.in'), box = look('.box'), img = look('img')
+        return { mode: look('body').writingMode, text: doc.querySelector('.in')?.textContent, p: p && [p.marginTop, p.marginLeft, p.marginRight].map(parseFloat), box: box && [box.width, box.borderTopWidth, box.borderRightWidth].map(parseFloat), img: img && [img.width, img.height], size: parseFloat(p?.fontSize), rtl: readextra.reader.viewer.rtl }
+    })
+    makeEpub(path.join(root, '改橫排.epub'), { title: '改橫排', dir: 'rtl', files, pages: [picture, `${style}<h1>第一章</h1><p class="in" id="in">﹁你好﹂︵一︶</p><p class="box" id="box">乙</p><img src="a.svg" alt=""/>${text(40, '甲')}`, `<h1>附錄</h1>${text(30, '乙')}`, picture, `${down}${text(20, '丙')}`] })
+    await page.evaluate(() => { readextra.reader.close(); readextra.store.set({ seenLines: false }); return readextra.library.refresh?.() }); await page.waitForFunction(() => readextra.store.books.some(b => b.t === '改橫排' && b.iv), null, { timeout: 9000 })
+    await open('改橫排'); await swipe(...toRight)
+    const before = await shown(); assert.equal(before.mode, 'vertical-rl'); assert.equal(before.text, '﹁你好﹂︵一︶')
+    // the book offers it once
+    await page.click('.toast button', { timeout: 5000 }); await wait(700)
+    const after = await shown(), em = after.size
+    assert.equal(after.mode, 'horizontal-tb'); assert.equal(after.text, '「你好」（一）'); assert.equal(after.rtl, false)
+    assert.deepEqual(after.p, [em, 3 * em, 0], 'what stood above and to the right'); assert.deepEqual(after.box, [12 * em, 2, 0]); assert.deepEqual(after.img, before.img)
+    await open('改橫排'); await through(toLeft, toRight)
+    // in the middle of a chapter, there and back
+    await open('改橫排'); for (let i = 0; i < 3; i++) await swipe(...toLeft)
+    const first = () => page.evaluate(() => readextra.reader.viewer.range.toString().trim().slice(0, 8)), words = await first(); assert.ok(words)
+    const visible = () => page.evaluate(() => readextra.reader.viewer.range.toString())
+    await page.evaluate(() => readextra.reader.openPanel('layout')); await page.click('.panel .choice:text-is("照原書直排")'); await wait(700)
+    assert.equal(await page.evaluate(() => readextra.reader.viewer.rtl), true); assert.ok((await visible()).includes(words), `${words} is still in ${(await visible()).slice(0, 80)}`)
+    const there = await first(); await page.click('.panel .choice:text-is("改成橫排")'); await wait(700); assert.ok((await visible()).includes(there), `${there} is still in ${(await visible()).slice(0, 80)}`)
+    // a book that runs across has no such choice
+    await open('橫排'); await page.evaluate(() => readextra.reader.openPanel('layout')); assert.equal(await page.locator('.panel .choice:text-is("改成橫排")').count(), 0); assert.equal(await page.locator('.toast').count(), 0)
+    await page.evaluate(() => { readextra.store.setReader({ lines: 'book' }) })
+})
 await check('an older browser turns such pages sideways as well', async () => {
     await page.addInitScript(() => { const { supports } = CSS; CSS.supports = (name, ...rest) => !/^column-(wrap|height)$/.test(name) && supports.call(CSS, name, ...rest) })
-    await page.reload(); await page.waitForFunction(() => globalThis.readextra?.store.books.length === 3)
+    await page.reload(); await page.waitForFunction(() => globalThis.readextra?.store.books.length >= 3)
     await open('直排'); await swipe(...toRight); assert.equal(await page.evaluate(() => readextra.reader.viewer.stacked), true); await open('直排')
     await through(toRight, toLeft)
     await page.evaluate(() => { readextra.moved = []; const { animate } = Element.prototype; Element.prototype.animate = function (frames, options) { if (/view-transition/.test(options?.pseudoElement)) readextra.moved.push(frames.translate); return animate.call(this, frames, options) } })

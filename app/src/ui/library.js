@@ -327,6 +327,7 @@ export class LibraryView {
                 h('span.gap'), !!books.length && button('sort', t('sort.' + this.#sortKey), e => this.#sortMenu(e.currentTarget), { className: 'only-narrow sort', title: t('sort') }),
                 !!books.length && !this.selected && !shelf && button('select', t('select.several'), () => this.startSelecting(), { className: 'only-narrow sort', title: t('select.several') }),
                 shelf && !this.selected && !!books.length && button('plus', t('shelf.pick'), () => this.pickBooks(shelf), { className: 'pick-books' }),
+                addFolder && button('reading', t('file.open'), () => this.openFile(), { className: 'framed', title: t('file.open.hint') }),
                 addFolder && button('plus', t('folder.add'), () => addFolders(), { className: 'framed' }),
                 shelf && iconButton('more', t('shelf.manage'), e => this.#shelfMenu(shelf, e.currentTarget))),
             rows.length && this.#rows(rows),
@@ -391,6 +392,7 @@ export class LibraryView {
             h('h1', {}, t('welcome.title')), h('p', {}, t(access ? 'welcome.text' : 'welcome.access')),
             access ? button('folder', t('folder.choose'), () => addFolders(), { className: 'primary big' })
                 : button('check', t('access.allow'), () => platform.requestAccess(), { className: 'primary big' }),
+            button('reading', t('file.open'), () => this.openFile(), { title: t('file.open.hint') }),
             h('p.hint', {}, t('welcome.hint'))))
     }
     #navItem(name, label, route, n, { className = '', ...extra } = {}) {

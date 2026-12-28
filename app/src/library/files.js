@@ -2,6 +2,7 @@
 export const FORMATS = {
     epub: 'EPUB', pdf: 'PDF', txt: 'TXT', mobi: 'MOBI', azw: 'AZW', azw3: 'AZW3',
     prc: 'MOBI', fb2: 'FB2', fbz: 'FB2', cbz: 'CBZ',
+    docx: 'WORD', docm: 'WORD', doc: 'WORD',
 }
 export const EXTENSIONS = Object.keys(FORMATS)
 

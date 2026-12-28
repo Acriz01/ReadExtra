@@ -5,8 +5,10 @@ import { MOBI, isMOBI } from '../../vendor/foliate-js/mobi.js'
 import { makeFB2 } from '../../vendor/foliate-js/fb2.js'
 import { makeComicBook } from '../../vendor/foliate-js/comic-book.js'
 import { unzlibSync } from '../../vendor/foliate-js/vendor/fflate.js'
-import { extOf } from '../library/files.js'
+import { extOf, parseFileName } from '../library/files.js'
 import { makeTextBook } from './txt.js'
+import { authorOf, isDocx, makeDocx } from './word/docx.js'
+import { isOldOffice, makeDoc } from './word/doc.js'
 
 const starts = async (file, ...bytes) => {
     const head = new Uint8Array(await file.slice(0, bytes.length).arrayBuffer())
@@ -46,15 +48,20 @@ export const openBook = async (file, path) => {
         if (ext === 'cbz') return makeComicBook(loader, file)
         const fb2 = loader.entries.find(entry => /\.fb2$/i.test(entry.filename))
         if (fb2) return makeFB2(await loader.loadBlob(fb2.filename))
+        if (isDocx(loader)) return makeDocx(loader, parseFileName(path))
         const book = await new EPUB(loader).init()
         if (await isProtected(loader)) throw Object.assign(new Error('protected'), { code: 'drm' })
         return book
     }
     if (await isMOBI(file)) return openMobi(file)
+    if (isOldOffice(new Uint8Array(await file.slice(0, 8).arrayBuffer()))) return makeDoc(await file.arrayBuffer(), parseFileName(path))
     if (ext === 'fb2') return makeFB2(file)
     if (ext === 'txt') return makeTextBook(file, path)
     throw Object.assign(new Error('unsupported'), { code: 'unsupported' })
 }
+
+/** Only the name in it: a long document takes a while to read whole. */
+export const readWordAuthor = async file => await isZip(file) ? authorOf(await makeZipLoader(file)) : ''
 
 const openMobi = async file => {
     // offset 12 of record 0 holds the encryption type; 0 means unprotected

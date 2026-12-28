@@ -123,7 +123,7 @@ export class Reader {
                 mode: this.translate.mode, translation: this.translate.translation,
                 rtl: state.rtl, hint: this.#sideOfOthers(book), downwards: state.down,
                 // text files: the place counts from the beginning when their chapters are found differently now
-                position: state.at && book.f === 'TXT' && state.n !== opened.sections?.length ? { fraction: state.f || 0 } : state.at, marks: state.marks ?? [],
+                position: state.at && /TXT|WORD/.test(book.f) && state.n !== opened.sections?.length ? { fraction: state.f || 0 } : state.at, marks: state.marks ?? [],
                 password: wrong => ask(t('pdf.password'), { type: 'password', hint: wrong ? t('pdf.wrong') : book.t }),
             })
             if (job !== this.#opening) return viewer.destroy()
@@ -159,7 +159,7 @@ export class Reader {
     }
     #failed(error) {
         this.el.classList.remove('loading')
-        const code = ['missing', 'drm', 'password', 'empty', 'unsupported'].includes(error?.code) ? error.code : 'damaged'
+        const code = ['missing', 'drm', 'locked', 'password', 'empty', 'unsupported'].includes(error?.code) ? error.code : 'damaged'
         if (code === 'missing' && !this.transient) {
             // gone from the folder: so it leaves the library too, without a dialog
             this.close()
@@ -168,6 +168,7 @@ export class Reader {
             return
         }
         this.page.replaceChildren(h('div.message', {}, h('h1', {}, t('error.title')), h('p', {}, t('error.' + code)),
+            code === 'damaged' && error?.message && h('p.hint', {}, t('error.reason', { e: error.message })),
             button('back', t('back'), () => this.close(), { className: 'primary' })))
     }
     #cleanUp() {
@@ -202,11 +203,11 @@ export class Reader {
         const on = (name, run) => viewer.addEventListener(name, ({ detail }) => { if (this.viewer === viewer) run(detail) })
         on('relocate', location => {
             this.#stayAwake()
-            if (location.at) store.setState(this.book.id, { at: location.at, f: location.fraction, last: Date.now(), ...(this.book.f === 'TXT' && { n: viewer.book.sections.length }), ...(this.transient && { path: this.book.p }) })
+            if (location.at) store.setState(this.book.id, { at: location.at, f: location.fraction, last: Date.now(), ...(/TXT|WORD/.test(this.book.f) && { n: viewer.book.sections.length }), ...(this.transient && { path: this.book.p }) })
             this.#showLocation()
             if (!this.speech?.active) this.#hidePopup()
         })
-        on('downwards', () => store.setState(this.book.id, { down: true }))
+        on('downwards', () => this.#downwards())
         on('translate-state', state => this.translate.onState(state))
         on('toc', () => { if (this.#panel === 'toc') this.#drawPanel() })
         on('tap', tap => this.#onTap(tap))
@@ -612,6 +613,20 @@ export class Reader {
         this.el.dataset.tone = theme.dark ? 'dark' : 'light'
         this.el.dataset.paper = store.settings.reader.theme
     }
+    /** The book turns out to have lines that run downwards. */
+    #downwards() {
+        store.setState(this.book.id, { down: true })
+        if (store.settings.seenLines || store.settings.reader.lines !== 'book') return
+        store.set({ seenLines: true })
+        // after the hint about tapping, if that is there as well
+        const { book } = this
+        setTimeout(() => this.book === book && store.settings.reader.lines === 'book' && toast(t('lines.hint'), t('lines.change'), () => this.#setLines('across')), document.querySelector('.toast') ? 3400 : 600)
+    }
+    async #setLines(lines) {
+        store.setReader({ lines })
+        await this.viewer?.setLines(this.settings)
+        this.#showLocation()
+    }
     #drawLayout(body) {
         const { reader, orientation } = store.settings
         const pdf = this.viewer.kind === 'pdf', comic = this.viewer.isComic
@@ -625,6 +640,7 @@ export class Reader {
         const colour = patch => { this.#change(patch); hard.hidden = canRead(store.settings.reader) }
 
         card(!pdf && !comic && [
+            this.viewer.canLayAcross && choices(t('layout.lines'), ['book', 'across'].map(value => ({ value, label: t('lines.' + value) })), reader.lines, lines => this.#setLines(lines)),
             stepper(t('layout.size'), { value: reader.fontSize, min: 12, max: 48, step: 1, onChange: fontSize => this.#change({ fontSize }) }),
             this.#colourRow(t('layout.ink'), [{ value: 'auto', label: t('ink.auto') }, ...Object.entries(INKS).map(([value, ink]) => ({ value, label: t('ink.' + value), dot: ink }))],
                 reader.ink, 'ownInk', value => colour({ ink: value }), ownInk => colour({ ink: 'own', ownInk })),

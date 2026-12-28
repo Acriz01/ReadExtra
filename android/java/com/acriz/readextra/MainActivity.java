@@ -53,7 +53,7 @@ import org.json.JSONObject;
 /** A window around the shared interface, plus what only Android can do. */
 public final class MainActivity extends Activity {
     static final String ORIGIN = "https://app.readextra.local";
-    private static final int PICK_FILE = 1, MARK = 0x5258, TRANSLATE = 0x5259;
+    private static final int PICK_FILE = 1, PICK_BOOK = 2, MARK = 0x5258, TRANSLATE = 0x5259;
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
     private static final Handler main = new Handler(Looper.getMainLooper());
 
@@ -294,7 +294,7 @@ public final class MainActivity extends Activity {
             if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
         }
         if (name == null) name = uri.getLastPathSegment() == null ? "book" : new File(uri.getLastPathSegment()).getName();
-        if (!Files.isBook(name)) name += "application/pdf".equals(type) ? ".pdf" : "text/plain".equals(type) ? ".txt" : "application/epub+zip".equals(type) ? ".epub" : ".mobi";
+        if (!Files.isBook(name)) name += ending(type != null ? type : getContentResolver().getType(uri));
         File folder = new File(getCacheDir(), "open");
         File[] old = folder.listFiles();
         if (old != null) for (File file : old) file.delete();
@@ -302,6 +302,24 @@ public final class MainActivity extends Activity {
         File copy = new File(folder, name.replaceAll("[/\\x00-\\x1f]", "_"));
         try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(copy)) { Files.copy(in, out); }
         return copy;
+    }
+
+    private static String ending(String type) {
+        if (type == null) return "";
+        if (type.equals("application/pdf")) return ".pdf";
+        if (type.equals("text/plain")) return ".txt";
+        if (type.equals("application/epub+zip")) return ".epub";
+        if (type.contains("wordprocessingml") || type.endsWith("office.docx")) return ".docx";
+        if (type.contains("msword") || type.endsWith("office.doc")) return ".doc";
+        return type.contains("mobi") || type.contains("amazon") ? ".mobi" : "";
+    }
+
+    // ---- choosing one book, which is opened without joining the library
+    void pickBook(int call) {
+        pluginCall = call;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_BOOK);
+        } catch (ActivityNotFoundException e) { Bridge.fail(call, e); }
     }
 
     // ---- choosing a plugin file or a picture
@@ -314,12 +332,20 @@ public final class MainActivity extends Activity {
         } catch (ActivityNotFoundException e) { Bridge.fail(call, e); }
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
-        if (request != PICK_FILE) return;
+        if (request != PICK_FILE && request != PICK_BOOK) return;
+        final boolean book = request == PICK_BOOK;
         final int call = pluginCall;
         if (result != RESULT_OK || data == null || data.getData() == null) { Bridge.reply(call, new JSONObject()); return; }
         final Uri uri = data.getData();
         bridge.background(new Runnable() {
             @Override public void run() {
+                if (book) {
+                    try {
+                        File file = localCopy(uri, null);
+                        Bridge.reply(call, new JSONObject().put("p", file.getPath()).put("s", file.length()).put("m", file.lastModified()));
+                    } catch (Exception e) { Bridge.fail(call, e); }
+                    return;
+                }
                 try (InputStream in = getContentResolver().openInputStream(uri); Cursor cursor = getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
                     String name = cursor != null && cursor.moveToFirst() ? cursor.getString(0) : "plugin.zip";
                     Bridge.reply(call, new JSONObject().put("name", name).put("blob", bridge.keep(Files.bytes(in))));

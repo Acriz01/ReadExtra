@@ -12,6 +12,8 @@ export const desktop = rx && {
     saveCover: rx.saveCover,
     deleteCovers: rx.deleteCovers,
     pickFolders: rx.pickFolder,
+    copy: rx.copy,
+    pickBook: rx.pickBook,
     pickPlugin: rx.pickPlugin,
     watch: rx.watch,
     showInFolder: rx.showInFolder,

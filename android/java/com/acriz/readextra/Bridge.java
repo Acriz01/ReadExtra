@@ -230,6 +230,10 @@ public final class Bridge {
         try { reply(id, new JSONObject().put("error", error.getMessage() == null ? error.toString() : error.getMessage())); } catch (JSONException ignored) { }
     }
     @JavascriptInterface public void call(final int id, final String method, final String json) {
+        if (method.equals("pick-book")) {
+            ui(new Runnable() { @Override public void run() { activity.pickBook(id); } });
+            return;
+        }
         if (method.equals("pick-plugin") || method.equals("pick-image")) {
             final boolean image = method.equals("pick-image");
             ui(new Runnable() { @Override public void run() { activity.pickFile(id, image); } });

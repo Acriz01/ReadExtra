@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('rxDesktop', {
     saveCover: (id, base64) => ipcRenderer.invoke('save-cover', id, base64),
     deleteCovers: ids => ipcRenderer.invoke('delete-covers', ids),
     pickFolder: title => ipcRenderer.invoke('pick-folder', title),
+    copy: text => ipcRenderer.invoke('copy', text),
+    pickBook: title => ipcRenderer.invoke('pick-book', title),
     pickPlugin: title => ipcRenderer.invoke('pick-plugin', title),
     watch: folders => ipcRenderer.invoke('watch', folders),
     showInFolder: path => ipcRenderer.invoke('show-in-folder', path),
