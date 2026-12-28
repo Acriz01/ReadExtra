@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs><linearGradient id="sun" x2="0" y2="1"><stop offset="0.00" stop-color="#fffca8" stop-opacity="1"/><stop offset="0.33" stop-color="#ff925a" stop-opacity="1"/><stop offset="0.67" stop-color="#c74379" stop-opacity="1"/><stop offset="1.00" stop-color="#662875" stop-opacity="1"/></linearGradient><g id="planet" transform="rotate(-21)">
+<circle r="38" fill="url(#sun)"/>
+<path fill="#ffdcc2" opacity=".45" d="M-33 -18Q-8 -8 37 -9L38 -4Q-21 -4 -36 -14ZM-36 12Q-5 21 35 13L34 17Q-9 25 -34 17Z"/>
+<path fill="none" stroke="#ffe8bf" stroke-width="4" d="M37 -9C111 -4 49 15 -5 14S-94 -4 -36 -9"/>
+<path fill="none" stroke="#ecd0ff" stroke-width="1.5" d="M36 -13C130 -4 58 22 -6 20S-108 -4 -36 -13"/></g></defs>
+<use href="#planet" transform="translate(48 48) rotate(0) scale(0.66)"/>
+</svg>

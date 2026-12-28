@@ -10,7 +10,7 @@ CODE=$((a * 10000 + b * 100 + c))
 OUT=release; TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT" "$TMP/gen" "$TMP/classes" "$TMP/assets"
 
-node scripts/build-app.mjs
+node scripts/build-app.mjs --release
 cp -r app/dist "$TMP/assets/app"
 aapt2 compile --dir android/res -o "$TMP/res.zip"
 aapt2 link -o "$TMP/app.apk" -I "$ANDROID_JAR" --manifest android/AndroidManifest.xml --java "$TMP/gen" \

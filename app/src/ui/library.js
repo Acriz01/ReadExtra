@@ -11,6 +11,7 @@ import { icon } from './icons.js'
 import { cover } from './cover.js'
 import { colourPicker } from './colour-picker.js'
 import { addFolders } from './folders.js'
+import { activityRail, recentTabs, statusBar } from './ide.js'
 import { editBook } from './edit-book.js'
 
 // the figures are made of dots where the style is
@@ -309,16 +310,25 @@ export class LibraryView {
         this.showField()
         const first = !store.folders.length
         this.el.classList.toggle('first-run', first)
+        this.heading.classList.toggle('vista', !first && !this.#searching && !this.selected && ['all', 'reading', 'favourites'].includes(this.route.view))
+        this.el.querySelector('.ide-status')?.remove()
         if (first) return this.#welcome()
         const content = this.content = this.#content()
         const unreachable = (store.unreachable ?? []).filter(path => this.#visibleFolder(path)), nothing = !store.shownFolders.length
         const { title, books = [], rows = [], up, empty, shelf, addFolder } = content
-        const resume = this.route.view === 'all' && !this.#searching ? this.#latest() : null
+        const resume = store.settings.style !== 'ide' && this.route.view === 'all' && !this.#searching ? this.#latest() : null
         const count = books.length || !rows.length ? t('count.books', { n: books.length.toLocaleString() }) : ''
+        const ide = store.settings.style === 'ide'
+        if (ide) this.el.querySelector('main').append(statusBar(title, count, this))
+        this.heading.classList.toggle('continuing', !!resume)
         this.heading.replaceChildren(...[
             unreachable.length && h('div.notice', { role: 'status' }, icon('info'),
                 h('span', {}, t(platform.hasAccess() ? 'folder.unreachable' : 'folder.noaccess', { path: unreachable.join('、') })),
                 !platform.hasAccess() && button(null, t('access.allow'), () => platform.requestAccess())),
+            ide && !this.selected && recentTabs(this.#searching ? 'search' : this.route.view, title, (book, target) => {
+                this.#pressed = target
+                this.openBook(book)
+            }),
             resume && h('button.resume', { type: 'button', dataset: { id: resume.id }, onClick: e => { this.#pressed = e.currentTarget; this.openBook(resume) } }, cover(resume, true),
                 h('span', {}, h('small', {}, t('resume')), h('strong', {}, resume.t), readBar(store.state(resume.id).f ?? 0))),
             this.#filterChips(),
@@ -406,6 +416,7 @@ export class LibraryView {
         const books = store.visible
         const { sources } = this
         this.nav.replaceChildren(...[
+            ...(store.settings.style === 'ide' ? [activityRail(this, this.#searching)] : []),
             h('div.side-head', {}, h('div.brand', {}, dotted() ? dotText('ReadExtra', store.settings.style === 'classicmac') : 'ReadExtra'),
                 iconButton('sideshut', t('side.hide'), () => this.toggleSide(), { className: 'icon-btn hide-side' })),
             h('div.nav-scroll', {},
@@ -597,7 +608,7 @@ export class LibraryView {
             this.openBook(book)
         }
         const el = h('article.book', {
-            tabIndex: 0, dataset: { id: book.id }, 'aria-selected': this.selected ? String(!!chosen) : null, draggable: platform.kind === 'desktop',
+            tabIndex: 0, dataset: { id: book.id, ...(store.settings.style === 'ide' ? { line: i + 1, format: book.f } : {}) }, 'aria-selected': this.selected ? String(!!chosen) : null, draggable: platform.kind === 'desktop',
             onClick: e => { if (!e.target.closest('.more')) open(e) },
             onKeydown: e => {
                 if (e.target !== el) return

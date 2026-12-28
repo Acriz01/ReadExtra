@@ -680,3 +680,12 @@ body:has(.speech-bar.open) .toast { bottom: calc(var(--speech-lift, 0px) + 140px
     .library .title-row .sort span { display: none; }
     .library .title-row .sort { padding-inline: 8px; margin-right: 0; }
 }
+
+/* Manual update — use the active theme's sheet, progress and button colours. */
+.update { display:grid; gap:12px; padding-block:8px; overflow-wrap:anywhere; }
+.update > strong { font-size:18px; font-variant-numeric:tabular-nums; }
+.update progress { width:100%; accent-color:var(--indigo); height:12px; }
+.update .update-notes { max-height:30vh; overflow:auto; white-space:pre-wrap; font-size:14px; line-height:1.6; padding:12px; margin-bottom:12px; border-radius:6px; border:1px solid var(--line); }
+.update .actions { margin-top:4px; }
+.update .btn { white-space:normal; }
+.update .update-detail:empty { display:none; }

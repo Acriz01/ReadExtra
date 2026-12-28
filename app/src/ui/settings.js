@@ -10,16 +10,23 @@ import { folderSettings } from './folders.js'
 import { clearLog, keepLog, logText } from '../log.js'
 import { packSettings } from './translate.js'
 import { openCloud } from './cloud.js'
+import { showLandscape, photoControls } from './landscape.js'
 import { setGlass } from './glass.js'
+import { openUpdate } from './update.js'
 import { openHelp } from './help.js'
 
 export const STYLES = ['glass', 'mac', 'win7', 'plain', 'aurora',
     'wood', 'grandlibrary', 'leather', 'kraft', 'indexcard', 'ruled', 'newsprint', 'chalkboard', 'blueprint',
     'ink', 'celadon', 'indigo', 'sakura', 'wave', 'deco', 'pop', 'terrazzo', 'film',
-    'dots', 'terminal', 'classicmac', 'pcb', 'cyber', 'steam',
+    'rainforest', 'beach', 'reef', 'deepsea', 'space', 'custom',
+    'dots', 'terminal', 'ide', 'classicmac', 'pcb', 'cyber', 'steam',
     'christmas', 'springram']
 /** The first style of every group in the picker. */
-const GROUPS = { glass: 'clean', wood: 'study', ink: 'art', dots: 'retro', christmas: 'season' }
+const GROUPS = { glass: 'clean', wood: 'study', ink: 'art', rainforest: 'nature', dots: 'retro', christmas: 'season' }
+
+const styleGroups = new Map()
+for (const [index, name] of STYLES.entries())
+    styleGroups.set(name, GROUPS[name] ?? styleGroups.get(STYLES[index - 1]))
 
 export const applyAppearance = () => {
     const { appearance, style } = store.settings
@@ -27,6 +34,8 @@ export const applyAppearance = () => {
     const dark = appearance === 'dark' || appearance === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches
     root.dataset.theme = dark ? 'dark' : 'light'
     root.dataset.style = STYLES.includes(style) ? style : 'glass'
+    root.dataset.styleGroup = styleGroups.get(root.dataset.style)
+    showLandscape()
     setGlass(platform.kind === 'android' ? null : { glass: 'thin', mac: 'thick' }[root.dataset.style])
     platform.setDark(appearance === 'auto' ? 'system' : appearance)
     platform.setBars(dark)
@@ -46,6 +55,8 @@ export const openLanguages = onLanguage => {
 
 /** Every style is shown as a small picture of itself. */
 const stylePicker = onPick => {
+    const options = photoControls()
+    options.hidden = document.documentElement.dataset.style !== 'custom'
     const group = h('div.styles', { role: 'radiogroup', 'aria-label': t('settings.style') })
     group.append(...STYLES.flatMap(style => [GROUPS[style] && h('h3', {}, t('styles.' + GROUPS[style])), h('button.style-card', {
         type: 'button', role: 'radio', 'aria-checked': String(document.documentElement.dataset.style === style),
@@ -54,9 +65,11 @@ const stylePicker = onPick => {
             applyAppearance()
             group.querySelector('[aria-checked=true]')?.setAttribute('aria-checked', 'false')
             event.currentTarget.setAttribute('aria-checked', 'true')
+            options.hidden = style !== 'custom'
+            if (!options.hidden) requestAnimationFrame(() => options.scrollIntoView({ block: 'nearest' }))
             onPick()
         },
-    }, h('span', { className: `style-view view-${style}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('b')), h('span', {}, t('style.' + style)))]).filter(Boolean))
+    }, h('span', { className: `style-view view-${style}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('b')), h('span', {}, t('style.' + style))), style === 'custom' && options]).filter(Boolean))
     requestAnimationFrame(() => group.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest' }))
     return group
 }
@@ -86,6 +99,7 @@ export const openSettings = ({ version, onLanguage }) => {
             })),
         h('section', {}, h('button.menu-item.link', { type: 'button', onClick: () => { dialog.close(); openHelp() } }, icon('help'), h('span', {}, t('help')), icon('right'))),
         h('section', {}, h('button.menu-item.link', { type: 'button', onClick: () => { dialog.close(); openAdvanced() } }, icon('wrench'), h('span', {}, t('settings.advanced')), icon('right'))),
+        h('section', {}, h('button.menu-item.link.check-update', { type: 'button', onClick: () => openUpdate(version) }, icon('refresh'), h('span', {}, t('update.check')), icon('right'))),
         h('p.hint.version', {}, `ReadExtra ${version}`))
     draw()
     dialog = sheet(t('settings'), body, { wide: true })

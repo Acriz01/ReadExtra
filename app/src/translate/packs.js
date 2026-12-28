@@ -15,6 +15,7 @@ const unpacked = async data => {
     const [a, b] = new Uint8Array(data, 0, 2)
     return a === 0x1f && b === 0x8b ? new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : data
 }
+const fileHash = async name => hex(await crypto.subtle.digest('SHA-256', await unpacked(await platform.readData(name))))
 const sameLanguage = (a, b) => a.split('-')[0] === b.split('-')[0]
 
 class Packs extends EventTarget {
@@ -95,6 +96,15 @@ class Packs extends EventTarget {
             let before = 0
             for (const file of pack.files) {
                 const name = `mt-${file.hash.slice(0, 24)}.bin`
+                // Different directions can share a vocabulary file. Reuse it
+                // only after checking its actual bytes against this catalogue.
+                if (this.#used(name) && await fileHash(name).catch(() => null) === file.hash) {
+                    files.push({ type: file.type, name })
+                    before += file.size
+                    job.done = Math.min(pack.size, before)
+                    this.dispatchEvent(new Event('progress'))
+                    continue
+                }
                 saved.push(name)
                 await platform.downloadData(this.#catalogue.files + file.path, name, done => {
                     job.done = Math.min(pack.size, before + done)
@@ -102,25 +112,31 @@ class Packs extends EventTarget {
                 })
                 before += file.size
                 // the checksum comes from Mozilla's list; anything else is thrown away
-                if (hex(await crypto.subtle.digest('SHA-256', await unpacked(await platform.readData(name)))) !== file.hash) throw new Error('checksum')
+                if (await fileHash(name) !== file.hash) throw new Error('checksum')
                 files.push({ type: file.type, name })
             }
             this.#add({ from: pack.from, to: pack.to, version: pack.version, size: pack.size, files })
         } catch (error) {
-            for (const name of saved) platform.remove(name)
+            for (const name of saved) if (!this.#used(name)) platform.remove(name)
             throw error
         } finally { this.#jobs.delete(key); this.#changed() }
     }
+    #used(name) {
+        return this.installed.some(pack => !pack.builtIn && pack.files.some(file => file.name === name))
+    }
+    #discardUnused(pack) {
+        for (const { name } of pack.files) if (!this.#used(name)) platform.remove(name)
+    }
     #add(pack) {
         const old = this.installed.find(p => !p.builtIn && p.from === pack.from && p.to === pack.to)
-        const kept = new Set(pack.files.map(file => file.name))
-        if (old) for (const { name } of old.files) if (!kept.has(name)) platform.remove(name)
         this.installed = [pack, ...this.installed.filter(p => p !== old)]
+        if (old) this.#discardUnused(old)
         this.#save()
     }
     remove(pack) {
-        for (const { name } of pack.files) platform.remove(name)
+        if (pack.builtIn || !this.installed.includes(pack)) return
         this.installed = this.installed.filter(p => p !== pack)
+        this.#discardUnused(pack)
         this.#save()
     }
 

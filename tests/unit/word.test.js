@@ -22,3 +22,12 @@ test('no address with a single letter: Windows takes it for a drive', () => {
     assert.ok(files.length > 40)
     for (const file of files) assert.doesNotMatch(readFileSync(new URL('../../app/src/' + file.replaceAll('\\', '/'), import.meta.url), 'utf8'), /['"`][a-z]:\/\//i, file)
 })
+
+test('a parent item restarts subitems at the Word list override', () => {
+    const levels = [{ start: 1, format: 'decimal', text: '%1' }, { start: 1, format: 'decimal', text: '%1.%2' }]
+    const counter = new Counter(new Map([[1, { shared: 'x', levels, from: { 0: 5, 1: 3 } }]]))
+    assert.deepEqual([0, 1, 1, 0, 1].map(i => counter.next(1, i)), ['5', '5.3', '5.4', '6', '6.3'])
+    const nested = new Counter(counter.lists)
+    assert.equal(nested.next(1, 1), '5.3')
+    assert.equal(formatNumber(0, 'ideographTraditional'), '0')
+})

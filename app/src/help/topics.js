@@ -44,6 +44,6 @@ export const TOPICS = [
         { id: 'broken', icon: 'warn' },
         { id: 'silent', icon: 'speak' },
         { id: 'report', icon: 'history', go: 'log' },
-        { id: 'update', icon: 'refresh' },
+        { id: 'update', icon: 'refresh', go: 'settings' },
     ] },
 ]

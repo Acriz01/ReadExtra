@@ -228,12 +228,19 @@ await check('Chinese, English and Japanese are translated without any download',
         out.fromTrad = (await translateHere(['圖書館九點開門。'], { from: 'zh-Hant', to: 'en' }))[0]
         out.jaTrad = (await translateHere(['図書館は九時に開きます。'], { from: 'ja', to: 'zh-Hant' }))[0]
         out.jaSimp = (await translateHere(['図書館は九時に開きます。'], { from: 'ja', to: 'zh-Hans' }))[0]
+        const [again, japanese] = await Promise.all([
+            translateHere(['The library opens at nine and the dragon reads a book.'], { from: 'en', to: 'zh-Hant' }),
+            translateHere(['図書館は九時に開きます。'], { from: 'ja', to: 'en' }),
+        ])
+        out.enAgain = again[0]
+        out.japanese = japanese[0]
         out.fromSimp = (await translateHere(['图书馆九点开门。'], { from: 'zh-Hans', to: 'en' }))[0]
         return out
     })
     assert.deepEqual(said.missing, [0, 0, 0, 0, 0, 0, 0])
     assert.match(said.jaTrad, /圖書館/); assert.match(said.jaSimp, /图书馆/); assert.doesNotMatch(said.jaTrad, /[ぁ-ん]/)
     assert.match(said.trad, /圖書館/); assert.match(said.simp, /图书馆/); assert.doesNotMatch(said.simp, /[圖書館開點讀龍]/)
+    assert.equal(said.enAgain, said.trad); assert.match(said.japanese, /library/i)
     assert.match(said.fromTrad, /library/i); assert.equal(said.fromTrad, said.fromSimp)
 })
 await check('other languages are downloaded from the place open to everybody, and checked', async () => {

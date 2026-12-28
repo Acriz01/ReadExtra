@@ -6,7 +6,7 @@ import { shrinkImage, toBase64 } from '../library/metadata.js'
 import { cover } from './cover.js'
 import { button, h, sheet, toast } from './dom.js'
 
-const pickImage = () => platform.pickImage ? platform.pickImage() : new Promise(resolve => {
+export const pickImage = () => platform.pickImage ? platform.pickImage() : new Promise(resolve => {
     const input = h('input', { type: 'file', accept: 'image/*', onChange: () => resolve(input.files[0] ?? null), onCancel: () => resolve(null) })
     input.click()
 })

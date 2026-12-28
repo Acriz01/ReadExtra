@@ -230,6 +230,15 @@ public final class Bridge {
         try { reply(id, new JSONObject().put("error", error.getMessage() == null ? error.toString() : error.getMessage())); } catch (JSONException ignored) { }
     }
     @JavascriptInterface public void call(final int id, final String method, final String json) {
+        if (method.startsWith("update-")) {
+            ui(new Runnable() { @Override public void run() {
+                if (method.equals("update-permission")) activity.updates.permission(id);
+                else if (method.equals("update-install")) activity.updates.install(id, json);
+                else if (method.equals("update-cancel")) { activity.updates.cancel(); reply(id, new JSONObject()); }
+                else fail(id, new IOException("unknown call"));
+            } });
+            return;
+        }
         if (method.equals("pick-book")) {
             ui(new Runnable() { @Override public void run() { activity.pickBook(id); } });
             return;

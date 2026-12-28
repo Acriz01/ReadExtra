@@ -13,6 +13,7 @@ import { themeOf } from './ui/reflow.js'
 import { closeTopLayer, copyText, h, sheet, toast } from './ui/dom.js'
 import { LibraryView } from './ui/library.js'
 import { Reader } from './ui/reader.js'
+import { showLandscape } from './ui/landscape.js'
 import { applyAppearance, openAdvanced, openLanguages, openLog, openPacks, openPlugins, openSettings, openStyles, STYLES } from './ui/settings.js'
 import { help, openHelp } from './ui/help.js'
 import { openSource } from './ui/source.js'
@@ -66,6 +67,7 @@ const start = async () => {
         onShown: ids => indexer.prioritise(ids), onRestore: () => indexer.start(),
     })
     document.body.replaceChildren(library.el, reader.el)
+    showLandscape(library.el)
     library.render()
 
     // a language pack may be the chosen language, so plugins come first

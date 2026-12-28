@@ -42,16 +42,26 @@ const toScript = async (texts, code) => {
     return texts.map(getConverter(way))
 }
 /** Translates on this device. The packs must be there already. */
-export const translateHere = async (texts, { from, to }) => {
+// Bergamot keeps a model's memory until the worker exits. Queue requests so a
+// change of language never tears down a model in the middle of a translation.
+let tail = Promise.resolve()
+export const translateHere = (texts, options) => {
+    const task = tail.then(() => run(texts, options))
+    tail = task.then(() => {}, () => {})
+    return task
+}
+
+const run = async (texts, { from, to }) => {
     const route = packs.route(from, to)
     if (!route) throw Object.assign(new Error('no pack'), { code: 'pack' })
     clearTimeout(timer)
     try {
+        const keys = route.map(pack => pack.files.map(file => file.name).join())
+        // Keep both halves of a pivot, but don't accumulate unrelated models.
+        if ([...loaded].some(key => !keys.includes(key))) stopEngine()
         await start()
-        const keys = []
-        for (const pack of route) {
-            const key = pack.files.map(file => file.name).join()
-            keys.push(key)
+        for (const [i, pack] of route.entries()) {
+            const key = keys[i]
             if (loaded.has(key)) continue
             const files = {}
             for (const file of pack.files) files[file.type] = await packs.read(pack, file)
@@ -63,5 +73,8 @@ export const translateHere = async (texts, { from, to }) => {
         const given = first === from ? texts : await toScript(texts, first)
         const answers = await send('translate', { route: keys, texts: given })
         return last === to ? answers : await toScript(answers, to)
-    } finally { clearTimeout(timer); timer = setTimeout(stopEngine, IDLE) }
+    } catch (error) {
+        stopEngine()
+        throw error
+    } finally { if (worker) timer = setTimeout(stopEngine, IDLE) }
 }

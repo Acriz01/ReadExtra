@@ -1,11 +1,11 @@
 // Writes the public page into docs/, which GitHub Pages shows.
-import { readFile, stat, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, stat, writeFile } from 'node:fs/promises'
 import { LANGUAGES, TEXTS } from '../site/texts.mjs'
 
 const REPO = 'https://github.com/Acriz01/ReadExtra'
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const file = { win: `ReadExtra-${version}-win.zip`, mac: `ReadExtra-${version}-mac.zip`, apk: `ReadExtra-${version}-android.apk` }
-const fallback = { win: 146, mac: 118, apk: 6 }
+const fallback = { win: 252, mac: 227, apk: 112 }
 const size = {}
 for (const kind in file) size[kind] = await stat('release/' + file[kind]).then(s => Math.round(s.size / 1048576), () => fallback[kind])
 const link = kind => `${REPO}/releases/download/v${version}/${file[kind]}`
@@ -75,6 +75,8 @@ ${LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.code}" href="https://a
 </body>
 </html>
 `
+for (const name of ['rainforest', 'beach', 'reef', 'deepsea', 'space'])
+    await copyFile('app/src/textures/' + name + '.webp', 'docs/assets/tx-' + name + '.webp')
 for (const { code, file } of LANGUAGES) await writeFile('docs/' + file, page(code, TEXTS[code]))
 await writeFile('docs/assets/style.css', (await readFile('site/style.css', 'utf8')).replaceAll('url(assets/', 'url('))
 // a plain script, so that the page also works when it is opened from the disk

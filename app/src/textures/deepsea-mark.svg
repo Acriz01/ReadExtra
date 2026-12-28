@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs><linearGradient id="bell" x2="0" y2="1"><stop offset="0.00" stop-color="#cffffd" stop-opacity="1"/><stop offset="0.50" stop-color="#42c7ff" stop-opacity="1"/><stop offset="1.00" stop-color="#7250da" stop-opacity="1"/></linearGradient><g id="jelly">
+<g fill="none" stroke-linecap="round"><path d="M-21 -4q-10 14 1 24t0 21q-8 5 7 4" stroke="#54eeff" stroke-width="1.8"/><path d="M-14 -4q-10 14 1 24t0 17q-8 5 7 5" stroke="#c699ff" stroke-width="3"/><path d="M-7 -4q-10 14 1 24t0 19q-8 5 7 11" stroke="#54eeff" stroke-width="1.8"/><path d="M0 -4q-10 14 1 24t0 19q-8 5 7 19" stroke="#c699ff" stroke-width="3"/><path d="M7 -4q-10 14 1 24t0 15q-8 5 7 14" stroke="#54eeff" stroke-width="1.8"/><path d="M14 -4q-10 14 1 24t0 16q-8 5 7 3" stroke="#c699ff" stroke-width="3"/><path d="M21 -4q-10 14 1 24t0 25q-8 5 7 2" stroke="#54eeff" stroke-width="1.8"/></g>
+<path d="M-31 0C-37 -48 37 -48 31 0Q26 9 21 1Q14 9 9 1Q0 10 -8 1Q-14 10 -21 1Q-26 9 -31 0Z" fill="url(#bell)" stroke="#afffff" stroke-width="2"/>
+<path d="M-20 -8Q-19 -26 -5 -30Q-11 -18 -8 -9M21 -8Q18 -26 5 -30Q11 -18 9 -9" stroke="#fff" opacity=".46" stroke-width="2" fill="none"/></g></defs>
+<use href="#jelly" transform="translate(50 39) rotate(12) scale(0.93)"/>
+</svg>

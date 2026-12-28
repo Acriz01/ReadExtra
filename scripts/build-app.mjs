@@ -1,4 +1,5 @@
 // Bundles the shared interface into app/dist. Every platform ships that folder.
+import { copyPacks } from './bundled-packs.mjs'
 import { build } from 'esbuild'
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 
@@ -14,7 +15,7 @@ await build({
 })
 await cp('app/src/index.html', `${out}/index.html`)
 await cp('app/src/styles.css', `${out}/styles.css`)
-for (const name of ['looks', 'looks-more', 'looks-art', 'looks-studio']) await cp(`app/src/${name}.css`, `${out}/${name}.css`)
+for (const name of ['looks', 'looks-more', 'looks-art', 'looks-studio', 'looks-nature', 'looks-ide']) await cp(`app/src/${name}.css`, `${out}/${name}.css`)
 await cp('app/src/textures', `${out}/textures`, { recursive: true })
 await cp('assets/icon-64.png', `${out}/icon.png`)
 await cp('THIRD-PARTY.txt', `${out}/THIRD-PARTY.txt`)
@@ -36,12 +37,7 @@ await build({
     minify: true, legalComments: 'none', banner: { js: await readFile('app/vendor/bergamot/bergamot-translator.js', 'utf8') },
 })
 await cp('app/vendor/bergamot/bergamot-translator.wasm', `${out}/mt/engine.wasm`)
-// the packs that come with the app; without them everything is downloaded when it is needed
-await cp('app/packs', `${out}/mt/packs`, { recursive: true }).catch(async () => {
-    console.warn('no translation packs in app/packs; "npm run packs" fetches them')
-    await mkdir(`${out}/mt/packs`, { recursive: true })
-    await writeFile(`${out}/mt/packs/packs.json`, '[]')
-})
+await copyPacks(out + '/mt/packs', process.argv.includes('--release'))
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 await writeFile(`${out}/version.txt`, version)
 console.log(`app/dist ready (${version})`)

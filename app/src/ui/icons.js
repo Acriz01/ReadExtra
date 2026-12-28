@@ -1,4 +1,5 @@
 // Lucide icons (ISC licence), inlined at build time.
+import { emblem } from './emblems.js'
 import menu from 'lucide-static/icons/menu.svg'
 import funnel from 'lucide-static/icons/funnel.svg'
 import search from 'lucide-static/icons/search.svg'
@@ -69,8 +70,9 @@ const parsed = {}
 
 export const icon = (name, className = '') => {
     parsed[name] ??= new DOMParser().parseFromString(icons[name], 'image/svg+xml').documentElement
-    const svg = document.importNode(parsed[name], true)
+    const svg = document.importNode(emblem(document.documentElement.dataset.style, name) ?? parsed[name], true)
     svg.setAttribute('class', `icon ${className}`)
+    svg.dataset.symbol = name
     svg.setAttribute('aria-hidden', 'true')
     svg.removeAttribute('width')
     svg.removeAttribute('height')

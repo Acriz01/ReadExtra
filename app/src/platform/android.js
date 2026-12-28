@@ -72,6 +72,10 @@ export const android = rx && {
     onOpenFile: on('open-file'),
     onFullscreen: () => {},
     onHighlight: on('highlight'),
+    allowUpdate: () => call('update-permission', {}),
+    installUpdate: ({ version, size, sha256 }) => call('update-install', { version, size, sha256 }),
+    cancelUpdate: () => call('update-cancel', {}),
+    onUpdateProgress: on('update-progress'),
     request: async ({ url, method, headers, body }) => {
         const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : body
         const { blob, ...reply } = await call('request', { url, method, headers, body: bytes ? toBase64(new Uint8Array(bytes)) : null })

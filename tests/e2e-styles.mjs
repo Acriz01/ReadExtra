@@ -84,6 +84,21 @@ await check('the words can be read in every style, light and dark', async () => 
     assert.deepEqual(poor, [])
 })
 
+await check('on a phone nothing in the line above the books lies on something else, and books are in sight', async () => {
+    const size = (w, h) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h]), before = await page.evaluate(() => [innerWidth, innerHeight]), wrong = []
+    await size(400, 820); await wait(400); await page.evaluate(() => { readextra.library.stopSelecting(); readextra.store.set({ view: 'grid' }); readextra.library.go({ view: 'all' }) })
+    for (const [style, look] of looks) {
+        await page.evaluate(([style, look]) => readextra.look(style, look), [style, look]); await wait(60)
+        wrong.push(...await page.evaluate(where => {
+            const boxes = [...document.querySelectorAll('.title-row > *')].map(el => [el, el.getBoundingClientRect()]).filter(([el, b]) => b.width > 1 && getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)').sort((a, b) => a[1].x - b[1].x)
+            const out = boxes.slice(1).filter(([, b], i) => b.left < boxes[i][1].right - 1).map(([el]) => `${where}: ${el.textContent.trim()} lies on its neighbour`)
+            const book = document.querySelector('.canvas .book').getBoundingClientRect(); if (book.bottom > innerHeight * .8) out.push(`${where}: the first books end at ${Math.round(book.bottom)}`)
+            return out
+        }, `${style} ${look}`))
+    }
+    await size(...before); await wait(400); assert.deepEqual(wrong, [])
+})
+
 /** Cover and title lie inside one card, and the cards keep apart. */
 const cards = () => page.evaluate(() => {
     const wrong = [], boxes = [...document.querySelectorAll('.canvas .book')].map(el => [el, el.getBoundingClientRect()])

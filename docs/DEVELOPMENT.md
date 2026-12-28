@@ -18,7 +18,7 @@
 | `app/src/cloud` | 備份與同步。`merge.js` 是合併規則，`places.js` 是存放位置 |
 | `app/src/i18n` | 介面文字，八種語言 |
 | `app/src/help` | 內建說明。`topics.js` 是順序，各語言的 `.json` 是內容，`[settings]` 這類方括號會換成按鈕當時的名稱 |
-| `app/src/styles.css`、`looks.css`、`looks-more.css`、`looks-art.css`、`looks-studio.css` | 版面與三十一種介面風格。`styles.css` 就是「簡潔」，另外四個檔案只改材質和顏色。新增風格時，把名稱加進 `app/src/ui/settings.js` 的 `STYLES`（放在同一類的後面，每一類的第一個寫在 `GROUPS`）、八種語言檔的 `style.…` 和 `.view-…` 縮圖 |
+| `app/src/styles.css`、`looks.css`、`looks-more.css`、`looks-art.css`、`looks-studio.css`、`looks-nature.css`、`looks-ide.css` | 版面與三十八種介面風格。`styles.css` 就是「簡潔」，自然風格另有背景圖和圖示，時段、珊瑚礁互動與自訂照片由 ui/landscape.js 及相關模組管理。新增風格時，把名稱加進 `app/src/ui/settings.js` 的 `STYLES`（放在同一類的後面，每一類的第一個寫在 `GROUPS`）、八種語言檔的 `style.…` 和 `.view-…` 縮圖 |
 | `app/src/ui/glass.js`、`dots.js` | 液態玻璃與 Mac 風格的邊緣折射、點陣數字與點陣背景 |
 | `app/src/textures` | 木紋、紙張、水墨、Mac 與 Win7 風格的底圖，由程式產生 |
 | `site` | 介紹網頁的文字、樣式和程式 |
@@ -66,6 +66,27 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 
 打包好的程式不要提交到倉庫：Windows 和 macOS 的檔案超過 GitHub 單檔 100 MiB 的上限，推送會被拒絕。
 
+### 手動更新
+
+「設定 → 檢查更新」才會請求 https://api.github.com/repos/Acriz01/ReadExtra/releases?per_page=100 。普通推送、草稿或單獨的 Git 標籤不會產生安裝檔。正式版及 GitHub 標記為預發行的版本均可用，標籤使用 vX.Y.Z，按數字比較版本。每次需要測試更新時遞增版本，Android 的 versionCode 也必須變大。
+
+上傳 ReadExtra-X.Y.Z-android.apk、ReadExtra-X.Y.Z-win.zip 或 ReadExtra-X.Y.Z-mac.zip。大小、GitHub 提供的 SHA-256、檔名與下載位置都要符合。桌面端的 ZIP 要保留同名根目錄，7z 供手動下載使用。自動更新會在可寫入的位置建立相鄰的新資料夾，原目錄不會刪除，舊捷徑也不會被替換。Android 使用同一把金鑰簽署，經系統安裝器確認，無需卸載。
+
+首次使用這個功能需要先手動安裝含更新入口的版本。功能測試使用兩個不同版本，先在舊版開啟「設定」確認沒有自動查詢，再按「檢查更新」測試取消、下載與安裝。更新後確認書庫及進度仍在。
+
+### 壓縮 Windows 版
+
+打包前執行 `npm run packs`，已經有檔案也可重新壓縮。Node.js 具備 Zstandard 時會自動比較詞表的兩種壓縮結果。引擎不需要另裝套件。已發佈的安裝包不會隨原始碼變動。
+
+用 7-Zip 壓縮打包後的資料夾。保留 ZIP 供介紹頁與現有下載指令使用，需要時可另外提供較小的 7z。以下在 release 目錄執行，將版本號換成當次建置的版本。每次使用新的封存檔名，避免舊檔殘留。
+
+```sh
+7z a -tzip -mm=Deflate -mx=9 ReadExtra-0.8.0-win.zip ReadExtra-0.8.0-win
+7z t ReadExtra-0.8.0-win.zip
+7z a -t7z -mx=7 -md=32m ReadExtra-0.8.0-win.7z ReadExtra-0.8.0-win
+7z t ReadExtra-0.8.0-win.7z
+```
+
 ## 介紹網頁
 
 網頁在 `docs`：`index.html`（繁體中文）、`zh-Hans.html`、`en.html`，圖片在 `docs/assets`。不要直接改這些檔案，改 `site` 之後執行 `npm run site`。
@@ -83,7 +104,7 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 - 模組清單：`https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models-v2/records`，只用來查有哪些模組、版本和 SHA-256。
 - 模組檔案：Mozilla 公開的模型倉庫 `https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/`，位置寫在 `db/models.json`。下載並解壓後，會核對清單上的 SHA-256。Firefox 自己用的下載伺服器會拒絕瀏覽器核心的請求（HTTP 406），所以不使用。
 - 這些是公開的伺服器，不是為 ReadExtra 提供的服務，將來可能改變；到時可以改用自己的伺服器，格式相同即可（`app/src/translate/packs.js` 開頭的網址）。
-- 中文和英文互譯的模組隨程式附上（`app/packs`）：英文到繁體、簡體到英文各一個，另一種字體在翻譯前後用 opencc 轉換。
+- 執行 `npm run packs` 準備英翻繁中、簡中翻英及日翻英的模組。日翻中經英文中轉，繁簡在翻譯前後用 OpenCC 轉換。重跑指令也能重壓現有模組。發佈建置會驗證解壓後的 SHA-256，缺檔或損壞時停止打包。一般開發用的 `npm run build` 可省略模組。
 - 引擎 `app/vendor/bergamot` 來自 Mozilla（v0.6.0，MPL-2.0），支援版本 3 以下的模型。
 - Google 連線編號的申請方式在 [GOOGLE-DRIVE.md](GOOGLE-DRIVE.md)。
 

@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.7.1。
+免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.8.0。
 
 > [!WARNING]
 > **这是早期版本**，功能只经过部分测试，使用时可能会遇到问题。遇到问题请到 [GitHub 反馈](https://github.com/Acriz01/ReadExtra/issues)，可以附上“设置 → 高级 → 问题记录”存成的文件（内容包含文件夹和文件名，请先看过）。
@@ -26,14 +26,14 @@
 - **Windows：** 点“更多信息”，再点“仍要运行”。
 - **Mac：** 打开“系统设置 → 隐私与安全性”，向下滚动，点“仍要打开”。
 
-更新时，Windows 和 Mac 用新版替换旧的程序，Android 直接安装新的 APK。书库、阅读进度和设置都会保留。
+更新时，在“设置”点“检查更新”，再点“下载并安装”。0.7.1 和更早的版本没有这个按钮，要自己下载：Windows 和 Mac 用新版替换旧的程序，Android 直接安装新的 APK。书库、阅读进度和设置都会保留。
 
 ### 用命令下载
 
 Windows（在 PowerShell 执行）：
 
 ```powershell
-$v = "0.7.1"
+$v = "0.8.0"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS（在终端执行）：
 
 ```sh
-v=0.7.1
+v=0.8.0
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,7 +58,7 @@ npm run packs   # 内置的中英日翻译模块，可以省略
 npm start
 ```
 
-把 `0.7.1` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
+把 `0.8.0` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
 
 ## 使用方式
 
@@ -92,12 +92,13 @@ Word 文件会重新排成适合屏幕的页面，不是照纸质的分页。旧
 
 ### 界面风格
 
-位置：侧边的“浏览 → 界面风格”。共有三十一种，每种都有浅色和深色：
+位置：侧边的“浏览 → 界面风格”。共有三十八种，每种都有浅色和深色：
 
 - **清爽：** 默认、Mac 风格、Win7 风格、简洁、极光
 - **书房与文具：** 木书柜、古典图书馆、皮革烫金、牛皮纸、卡片目录、方格笔记、报纸、白板与黑板、蓝图
 - **花纹与艺术：** 水墨、青瓷、蓝染、樱花、青海波、装饰艺术、波普漫画、水磨石、电影胶片
-- **复古与科技：** 点阵屏幕、终端机、Classic Mac OS、PCB 电路、赛博朋克、蒸汽朋克
+- **自然与宇宙：** 热带雨林、阳光沙滩、珊瑚礁、深海、太空、自定义背景
+- **复古与科技：** 点阵屏幕、终端机、代码编辑器 IDE、Classic Mac OS、PCB 电路、赛博朋克、蒸汽朋克
 - **节庆：** 圣诞节、福羊迎春
 
 界面语言可以按侧边下方的地球图标更换。

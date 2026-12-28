@@ -35,7 +35,7 @@ test('names of files do not tie a way of writing to a place', () => {
 
 test('every style has a name in every language and a small picture', () => {
     const styles = [...readFileSync(new URL('../../app/src/ui/settings.js', import.meta.url), 'utf8').match(/export const STYLES = \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1])
-    assert.ok(styles.length >= 31)
+    assert.ok(styles.length >= 38)
     const src = new URL('../../app/src/', import.meta.url)
     const html = readFileSync(new URL('index.html', src), 'utf8')
     const css = [...html.matchAll(/href="([^"]+\.css)"/g)].map(([, file]) => readFileSync(new URL(file, src), 'utf8')).join('\n')

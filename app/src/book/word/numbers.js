@@ -21,15 +21,15 @@ const roman = n => {
     return out
 }
 // after z comes aa, then bb
-const letter = n => String.fromCharCode(97 + (n - 1) % 26).repeat(Math.ceil(n / 26))
-const row = signs => n => signs[(n - 1) % signs.length]
+const letter = n => n < 1 || n > 9999 ? String(n) : String.fromCharCode(97 + (n - 1) % 26).repeat(Math.ceil(n / 26))
+const row = signs => n => n > 0 ? signs[(n - 1) % signs.length] : String(n)
 const digits = (n, set) => String(n).replace(/\d/g, d => set[d])
-const circle = n => n <= 20 ? String.fromCharCode(0x245f + n) : n <= 35 ? String.fromCharCode(0x3250 + n - 20) : n <= 50 ? String.fromCharCode(0x32b0 + n - 35) : `(${n})`
+const circle = n => n < 1 ? String(n) : n <= 20 ? String.fromCharCode(0x245f + n) : n <= 35 ? String.fromCharCode(0x3250 + n - 20) : n <= 50 ? String.fromCharCode(0x32b0 + n - 35) : `(${n})`
 
 const FORMATS = {
     decimal: String, decimalZero: n => String(n).padStart(2, '0'),
     upperRoman: roman, lowerRoman: n => roman(n).toLowerCase(), upperLetter: n => letter(n).toUpperCase(), lowerLetter: letter,
-    taiwaneseCounting: n => han(n), taiwaneseCountingThousand: n => han(n), chineseCounting: n => han(n), chineseCountingThousand: n => han(n), japaneseCounting: n => han(n), ideographZodiacTraditional: n => row('甲乙丙丁戊己庚辛壬癸')(n) + row('子丑寅卯辰巳午未申酉戌亥')(n),
+    taiwaneseCounting: n => han(n), taiwaneseCountingThousand: n => han(n), chineseCounting: n => han(n), chineseCountingThousand: n => han(n), japaneseCounting: n => han(n), ideographZodiacTraditional: n => n < 1 ? String(n) : row('甲乙丙丁戊己庚辛壬癸')(n) + row('子丑寅卯辰巳午未申酉戌亥')(n),
     ideographLegalTraditional: n => han(n, ...LEGAL.trad, true), chineseLegalSimplified: n => han(n, ...LEGAL.simp, true), japaneseLegal: n => han(n, '零壱弐参四伍六七八九', '拾百阡', true),
     ideographTraditional: row('甲乙丙丁戊己庚辛壬癸'), ideographZodiac: row('子丑寅卯辰巳午未申酉戌亥'),
     ideographDigital: n => digits(n, HAN), taiwaneseDigital: n => digits(n, HAN), japaneseDigitalTenThousand: n => digits(n, HAN), koreanDigital2: n => digits(n, HAN),
@@ -68,14 +68,16 @@ export class Counter {
         const counts = this.#counts.get(list.shared)
         if (!this.#begun.has(id)) {
             this.#begun.add(id)
-            for (const [at, from] of Object.entries(list.from ?? {})) { counts[at] = from - 1; counts.length = Math.max(+at + 1, 0) }
+            // A list override changes the starting value on every restart of that
+            // level. A parent entry clears its children, but not their overrides.
+            for (const at of Object.keys(list.from ?? {})) counts.length = Math.min(counts.length, +at)
         }
-        counts[level] = (counts[level] ?? own.start - 1) + 1
+        counts[level] = (counts[level] ?? (list.from?.[level] ?? own.start) - 1) + 1
         counts.length = level + 1
         if (own.format === 'bullet') return bullet(own.text, own.font)
         return own.text.replace(/%(\d)/g, (_, d) => {
             const of = list.levels[d - 1]
-            return of ? formatNumber(counts[d - 1] ??= of.start, own.legal && d - 1 < level ? 'decimal' : of.format) : ''
+            return of ? formatNumber(counts[d - 1] ??= list.from?.[d - 1] ?? of.start, own.legal && d - 1 < level ? 'decimal' : of.format) : ''
         })
     }
 }

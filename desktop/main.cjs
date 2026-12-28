@@ -131,6 +131,7 @@ app.whenReady().then(() => {
         return new Response(body, { status, headers })
     })
 
+    require('./updates.cjs').registerUpdates({ app, ipcMain, shell }, () => win)
     const mac = process.platform === 'darwin'
     Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([
         { role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' },

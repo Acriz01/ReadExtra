@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<defs><g id="sail"><path d="M0 0H76L64 11H12Z" fill="#9d4027"/><path d="M8 3H68" stroke="#ffe080" stroke-width="3"/><path d="M39 0V-79" stroke="#824527" stroke-width="2.3"/><path d="M35 -73Q19 -38 2 -8H35Z" fill="#fffbe6"/><path d="M43 -64L72 -8H43Z" fill="#ff6942"/><path d="M43 -24H64L68 -17H43Z" fill="#ffda62"/></g></defs>
+<use href="#sail" transform="translate(5 80) rotate(0) scale(1.1)"/><path d="M5 91q12 -4 26 0t26 0t29 0" stroke="#199cac" stroke-width="4" fill="none"/>
+</svg>

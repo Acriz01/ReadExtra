@@ -59,6 +59,11 @@ public final class MainActivity extends Activity {
 
     private WebView web;
     private Bridge bridge;
+    AppUpdate updates;
+    static void updateResult(Intent intent) {
+        MainActivity live = current.get();
+        if (live != null && live.updates != null) live.updates.result(intent);
+    }
     private boolean ready, immersive, darkBars;
     private JSONObject waiting;
     private int pluginCall;
@@ -89,6 +94,7 @@ public final class MainActivity extends Activity {
         catch (RuntimeException e) { webViewProblem(); return; }
         if (tooOld()) { webViewProblem(); return; }
         bridge = new Bridge(this);
+        updates = new AppUpdate(this, bridge);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -244,8 +250,13 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) { emit("resume", new JSONObject()); }
 
+    @Override protected void onPause() {
+        if (updates != null) updates.resumed(false);
+        super.onPause();
+    }
     @Override protected void onResume() {
         super.onResume();
+        if (updates != null) updates.resumed(true);
         applyBars();
         emit("resume", new JSONObject());
     }
@@ -259,6 +270,7 @@ public final class MainActivity extends Activity {
         });
     }
     @Override protected void onDestroy() {
+        if (updates != null) updates.cancel();
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
@@ -332,6 +344,7 @@ public final class MainActivity extends Activity {
         } catch (ActivityNotFoundException e) { Bridge.fail(call, e); }
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
+        if (request == AppUpdate.ALLOW_INSTALL) { updates.permissionResult(); return; }
         if (request != PICK_FILE && request != PICK_BOOK) return;
         final boolean book = request == PICK_BOOK;
         final int call = pluginCall;

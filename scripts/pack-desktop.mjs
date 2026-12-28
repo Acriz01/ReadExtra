@@ -6,7 +6,7 @@ import path from 'node:path'
 
 const [platform = 'win32', arch = 'x64'] = process.argv.slice(2)
 const { version, devDependencies } = JSON.parse(await readFile('package.json', 'utf8'))
-execFileSync(process.execPath, ['scripts/build-app.mjs'], { stdio: 'inherit' })
+execFileSync(process.execPath, ['scripts/build-app.mjs', '--release'], { stdio: 'inherit' })
 
 const documents = [
     ['EPUB', ['epub'], 'org.idpf.epub-container'], ['PDF', ['pdf'], 'com.adobe.pdf'], ['Text', ['txt'], 'public.plain-text'],

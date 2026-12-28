@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.7.1.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.8.0.
 
 > [!WARNING]
 > **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues). You can attach the file from Settings → Advanced → Problem log. It names folders and book files, so look it over first.
@@ -26,14 +26,14 @@ The first time, the system may warn that it does not know the developer, because
 - **Windows:** press “More info”, then “Run anyway”.
 - **Mac:** open System Settings → Privacy & Security, scroll down and press “Open Anyway”.
 
-To update, replace the old program on Windows and Mac, or install the new APK on Android. Your library, reading positions and settings stay.
+To update, press “Check for updates” in “Settings”, then “Download and install”. Version 0.7.1 and earlier do not have this button, so download the new version yourself: replace the old program on Windows and Mac, or install the new APK on Android. Your library, reading positions and settings stay.
 
 ### Download from the command line
 
 Windows (in PowerShell):
 
 ```powershell
-$v = "0.7.1"
+$v = "0.8.0"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS (in Terminal):
 
 ```sh
-v=0.7.1
+v=0.8.0
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,7 +58,7 @@ npm run packs   # the built-in Chinese, English and Japanese translation, option
 npm start
 ```
 
-Change `0.7.1` to get another version. For Android, use the APK above.
+Change `0.8.0` to get another version. For Android, use the APK above.
 
 ## How to use it
 
@@ -92,12 +92,13 @@ Every book you have opened shows a clear bar and a percentage on its cover. “R
 
 ### Styles
 
-“Style” at the side, under “Browse”, offers thirty-one looks, each in light and dark:
+“Style” at the side, under “Browse”, offers thirty-eight looks, each in light and dark:
 
 - **Clean:** Default, Mac style, Win7 style, Plain, Aurora
 - **Study and stationery:** Wooden bookcase, Grand Library, Gilt leather, Kraft paper, Card catalogue, Squared paper, Newspaper, White and black board, Blueprint
 - **Patterns and art:** Ink wash, Celadon, Indigo dye, Cherry blossom, Seigaiha, Art Deco, Pop art, Terrazzo, Filmstrip
-- **Retro and tech:** Dot matrix, Terminal, Classic Mac OS, PCB, Cyberpunk, Steampunk
+- **Nature and space:** Rainforest, Sunny beach, Coral reef, Deep sea, Space, Custom background
+- **Retro and tech:** Dot matrix, Terminal, Code editor IDE, Classic Mac OS, PCB, Cyberpunk, Steampunk
 - **Seasonal:** Christmas, Year of the Sheep
 
 The globe at the bottom of the side list changes the language.
