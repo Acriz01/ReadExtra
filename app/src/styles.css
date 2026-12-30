@@ -296,7 +296,7 @@ small.inline { display: inline; color: var(--muted); font-size: 13px; }
 .welcome-language { justify-self: end; }
 
 /* ---- choosing a style: small pictures of the styles themselves */
-.styles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 2px 0 8px; }
+.styles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 2px 0 8px; }
 .styles h3 { grid-column: 1 / -1; margin: 8px 2px 0; font-size: 14px; font-weight: 600; color: var(--muted); } .styles h3:first-child { margin-top: 0; }
 .style-card { display: grid; gap: 7px; padding: 6px 6px 8px; border: 1px solid var(--line); border-radius: 12px; text-align: center; font-size: 14px; }
 .style-card:hover { border-color: var(--indigo); }

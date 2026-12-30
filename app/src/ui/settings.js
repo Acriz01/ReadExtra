@@ -15,18 +15,19 @@ import { setGlass } from './glass.js'
 import { openUpdate } from './update.js'
 import { openHelp } from './help.js'
 
-export const STYLES = ['glass', 'mac', 'win7', 'plain', 'aurora',
+/** Sorted by what a style looks like. */
+export const STYLES = ['glass', 'plain', 'custom',
+    'mac', 'win7', 'classicmac', 'ide', 'terminal', 'dots',
+    'rainforest', 'beach', 'reef', 'deepsea', 'space', 'aurora',
     'wood', 'grandlibrary', 'leather', 'kraft', 'indexcard', 'ruled', 'newsprint', 'chalkboard', 'blueprint',
-    'ink', 'celadon', 'indigo', 'sakura', 'wave', 'deco', 'pop', 'terrazzo', 'film',
-    'rainforest', 'beach', 'reef', 'deepsea', 'space', 'custom',
-    'dots', 'terminal', 'ide', 'classicmac', 'pcb', 'cyber', 'steam',
+    'ink', 'celadon', 'indigo', 'wave', 'sakura',
+    'deco', 'pop', 'terrazzo', 'film',
+    'cyber', 'pcb', 'steam',
     'christmas', 'springram']
 /** The first style of every group in the picker. */
-const GROUPS = { glass: 'clean', wood: 'study', ink: 'art', rainforest: 'nature', dots: 'retro', christmas: 'season' }
-
-const styleGroups = new Map()
-for (const [index, name] of STYLES.entries())
-    styleGroups.set(name, GROUPS[name] ?? styleGroups.get(STYLES[index - 1]))
+const GROUPS = { glass: 'basic', mac: 'system', rainforest: 'nature', wood: 'study', ink: 'east', deco: 'design', cyber: 'tech', christmas: 'season' }
+/** These share the rules of looks-nature.css, whichever group they are shown in. */
+const SCENERY = ['rainforest', 'beach', 'reef', 'deepsea', 'space', 'custom']
 
 export const applyAppearance = () => {
     const { appearance, style } = store.settings
@@ -34,7 +35,7 @@ export const applyAppearance = () => {
     const dark = appearance === 'dark' || appearance === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches
     root.dataset.theme = dark ? 'dark' : 'light'
     root.dataset.style = STYLES.includes(style) ? style : 'glass'
-    root.dataset.styleGroup = styleGroups.get(root.dataset.style)
+    root.dataset.styleGroup = SCENERY.includes(root.dataset.style) ? 'nature' : ''
     showLandscape()
     setGlass(platform.kind === 'android' ? null : { glass: 'thin', mac: 'thick' }[root.dataset.style])
     platform.setDark(appearance === 'auto' ? 'system' : appearance)

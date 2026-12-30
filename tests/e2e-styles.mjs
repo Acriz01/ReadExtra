@@ -99,6 +99,11 @@ await check('on a phone nothing in the line above the books lies on something el
     await size(...before); await wait(400); assert.deepEqual(wrong, [])
 })
 
+await check('the picker shows eight named groups, each with at least two styles', async () => {
+    const groups = await page.evaluate(() => { readextra.library.openStyles(); const out = []; for (const el of document.querySelector('.styles').children) el.tagName === 'H3' ? out.push([el.textContent, 0]) : el.matches('.style-card') && out.at(-1)[1]++; document.querySelector('.scrim .icon-btn').click(); return out })
+    assert.deepEqual(groups.map(g => g[1]), [3, 6, 6, 9, 5, 4, 3, 2]); assert.ok(groups.every(([name]) => name && !name.includes('styles.')))
+})
+
 /** Cover and title lie inside one card, and the cards keep apart. */
 const cards = () => page.evaluate(() => {
     const wrong = [], boxes = [...document.querySelectorAll('.canvas .book')].map(el => [el, el.getBoundingClientRect()])

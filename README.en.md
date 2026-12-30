@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.8.0.
+A free e-book reader for the books on your own device, for Windows, macOS (Apple silicon) and Android. Version 0.8.1.
 
 > [!WARNING]
 > **This is an early version.** Its features have only been partly tested, so you may run into problems. Please [report them on GitHub](https://github.com/Acriz01/ReadExtra/issues). You can attach the file from Settings → Advanced → Problem log. It names folders and book files, so look it over first.
@@ -33,7 +33,7 @@ To update, press “Check for updates” in “Settings”, then “Download and
 Windows (in PowerShell):
 
 ```powershell
-$v = "0.8.0"
+$v = "0.8.1"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS (in Terminal):
 
 ```sh
-v=0.8.0
+v=0.8.1
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,7 +58,7 @@ npm run packs   # the built-in Chinese, English and Japanese translation, option
 npm start
 ```
 
-Change `0.8.0` to get another version. For Android, use the APK above.
+Change `0.8.1` to get another version. For Android, use the APK above.
 
 ## How to use it
 
@@ -94,11 +94,13 @@ Every book you have opened shows a clear bar and a percentage on its cover. “R
 
 “Style” at the side, under “Browse”, offers thirty-eight looks, each in light and dark:
 
-- **Clean:** Default, Mac style, Win7 style, Plain, Aurora
+- **Basic:** Default, Plain, Custom background
+- **Computers and screens:** Mac style, Win7 style, Classic Mac OS, Code editor IDE, Terminal, Dot matrix
+- **Nature and space:** Rainforest, Sunny beach, Coral reef, Deep sea, Space, Aurora
 - **Study and stationery:** Wooden bookcase, Grand Library, Gilt leather, Kraft paper, Card catalogue, Squared paper, Newspaper, White and black board, Blueprint
-- **Patterns and art:** Ink wash, Celadon, Indigo dye, Cherry blossom, Seigaiha, Art Deco, Pop art, Terrazzo, Filmstrip
-- **Nature and space:** Rainforest, Sunny beach, Coral reef, Deep sea, Space, Custom background
-- **Retro and tech:** Dot matrix, Terminal, Code editor IDE, Classic Mac OS, PCB, Cyberpunk, Steampunk
+- **East Asian tradition:** Ink wash, Celadon, Indigo dye, Seigaiha, Cherry blossom
+- **Art and design:** Art Deco, Pop art, Terrazzo, Filmstrip
+- **Sci-fi and machines:** Cyberpunk, PCB, Steampunk
 - **Seasonal:** Christmas, Year of the Sheep
 
 The globe at the bottom of the side list changes the language.

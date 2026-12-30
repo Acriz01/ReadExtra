@@ -18,7 +18,7 @@
 | `app/src/cloud` | 備份與同步。`merge.js` 是合併規則，`places.js` 是存放位置 |
 | `app/src/i18n` | 介面文字，八種語言 |
 | `app/src/help` | 內建說明。`topics.js` 是順序，各語言的 `.json` 是內容，`[settings]` 這類方括號會換成按鈕當時的名稱 |
-| `app/src/styles.css`、`looks.css`、`looks-more.css`、`looks-art.css`、`looks-studio.css`、`looks-nature.css`、`looks-ide.css` | 版面與三十八種介面風格。`styles.css` 就是「簡潔」，自然風格另有背景圖和圖示，時段、珊瑚礁互動與自訂照片由 ui/landscape.js 及相關模組管理。新增風格時，把名稱加進 `app/src/ui/settings.js` 的 `STYLES`（放在同一類的後面，每一類的第一個寫在 `GROUPS`）、八種語言檔的 `style.…` 和 `.view-…` 縮圖 |
+| `app/src/styles.css`、`looks.css`、`looks-more.css`、`looks-art.css`、`looks-studio.css`、`looks-nature.css`、`looks-ide.css` | 版面與三十八種介面風格。`styles.css` 就是「簡潔」，自然風格另有背景圖和圖示，時段、珊瑚礁互動與自訂照片由 ui/landscape.js 及相關模組管理。新增風格時，把名稱加進 `app/src/ui/settings.js` 的 `STYLES`（放在同一類的後面，每一類的第一個寫在 `GROUPS`，用風景圖的另外寫進 `SCENERY`）、八種語言檔的 `style.…` 和 `.view-…` 縮圖 |
 | `app/src/ui/glass.js`、`dots.js` | 液態玻璃與 Mac 風格的邊緣折射、點陣數字與點陣背景 |
 | `app/src/textures` | 木紋、紙張、水墨、Mac 與 Win7 風格的底圖，由程式產生 |
 | `site` | 介紹網頁的文字、樣式和程式 |
@@ -81,10 +81,10 @@ npm run site            # 把 site 寫成 docs 裡的介紹網頁
 用 7-Zip 壓縮打包後的資料夾。保留 ZIP 供介紹頁與現有下載指令使用，需要時可另外提供較小的 7z。以下在 release 目錄執行，將版本號換成當次建置的版本。每次使用新的封存檔名，避免舊檔殘留。
 
 ```sh
-7z a -tzip -mm=Deflate -mx=9 ReadExtra-0.8.0-win.zip ReadExtra-0.8.0-win
-7z t ReadExtra-0.8.0-win.zip
-7z a -t7z -mx=7 -md=32m ReadExtra-0.8.0-win.7z ReadExtra-0.8.0-win
-7z t ReadExtra-0.8.0-win.7z
+7z a -tzip -mm=Deflate -mx=9 ReadExtra-0.8.1-win.zip ReadExtra-0.8.1-win
+7z t ReadExtra-0.8.1-win.zip
+7z a -t7z -mx=7 -md=32m ReadExtra-0.8.1-win.7z ReadExtra-0.8.1-win
+7z t ReadExtra-0.8.1-win.7z
 ```
 
 ## 介紹網頁

@@ -2,7 +2,7 @@
 
 # <img src="docs/assets/icon.png" width="44" height="44" align="top" alt=""> ReadExtra
 
-免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.8.0。
+免费的本地电子书阅读器，支持 Windows、macOS（M 系列芯片）和 Android。目前版本 0.8.1。
 
 > [!WARNING]
 > **这是早期版本**，功能只经过部分测试，使用时可能会遇到问题。遇到问题请到 [GitHub 反馈](https://github.com/Acriz01/ReadExtra/issues)，可以附上“设置 → 高级 → 问题记录”存成的文件（内容包含文件夹和文件名，请先看过）。
@@ -33,7 +33,7 @@
 Windows（在 PowerShell 执行）：
 
 ```powershell
-$v = "0.8.0"
+$v = "0.8.1"
 curl.exe -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-win.zip"
 tar.exe -xf "ReadExtra-$v-win.zip"
 & ".\ReadExtra-$v-win\ReadExtra.exe"
@@ -42,7 +42,7 @@ tar.exe -xf "ReadExtra-$v-win.zip"
 macOS（在终端执行）：
 
 ```sh
-v=0.8.0
+v=0.8.1
 curl -L -O "https://github.com/Acriz01/ReadExtra/releases/download/v$v/ReadExtra-$v-mac.zip"
 unzip -q "ReadExtra-$v-mac.zip"
 open "ReadExtra-$v-mac/ReadExtra.app"
@@ -58,7 +58,7 @@ npm run packs   # 内置的中英日翻译模块，可以省略
 npm start
 ```
 
-把 `0.8.0` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
+把 `0.8.1` 换成想要的版本号，就能下载其他版本。Android 请直接用上面的 APK。
 
 ## 使用方式
 
@@ -94,11 +94,13 @@ Word 文件会重新排成适合屏幕的页面，不是照纸质的分页。旧
 
 位置：侧边的“浏览 → 界面风格”。共有三十八种，每种都有浅色和深色：
 
-- **清爽：** 默认、Mac 风格、Win7 风格、简洁、极光
+- **基本：** 默认、简洁、自定义背景
+- **电脑与屏幕：** Mac 风格、Win7 风格、Classic Mac OS、代码编辑器 IDE、终端机、点阵屏幕
+- **自然与宇宙：** 热带雨林、阳光沙滩、珊瑚礁、深海、太空、极光
 - **书房与文具：** 木书柜、古典图书馆、皮革烫金、牛皮纸、卡片目录、方格笔记、报纸、白板与黑板、蓝图
-- **花纹与艺术：** 水墨、青瓷、蓝染、樱花、青海波、装饰艺术、波普漫画、水磨石、电影胶片
-- **自然与宇宙：** 热带雨林、阳光沙滩、珊瑚礁、深海、太空、自定义背景
-- **复古与科技：** 点阵屏幕、终端机、代码编辑器 IDE、Classic Mac OS、PCB 电路、赛博朋克、蒸汽朋克
+- **东方传统：** 水墨、青瓷、蓝染、青海波、樱花
+- **艺术与设计：** 装饰艺术、波普漫画、水磨石、电影胶片
+- **科幻与机械：** 赛博朋克、PCB 电路、蒸汽朋克
 - **节庆：** 圣诞节、福羊迎春
 
 界面语言可以按侧边下方的地球图标更换。
